@@ -16,8 +16,7 @@ class DevicesPage extends StatefulWidget {
 }
 
 class _DevicesPageState extends State<DevicesPage> {
-  final TextEditingController _searchController =
-  TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
 
   int? _selectedTypeId;
   int? _selectedRoomId;
@@ -94,12 +93,12 @@ class _DevicesPageState extends State<DevicesPage> {
                     suffixIcon: _searchController.text.isEmpty
                         ? null
                         : IconButton(
-                      onPressed: () {
-                        _searchController.clear();
-                        _refresh();
-                      },
-                      icon: const Icon(Icons.clear),
-                    ),
+                            onPressed: () {
+                              _searchController.clear();
+                              _refresh();
+                            },
+                            icon: const Icon(Icons.clear),
+                          ),
                   ),
                 ),
               ),
@@ -109,7 +108,7 @@ class _DevicesPageState extends State<DevicesPage> {
                 childrenPadding: const EdgeInsets.all(12),
                 children: [
                   DropdownButtonFormField<int?>(
-                    value: _selectedTypeId,
+                    initialValue: _selectedTypeId,
                     decoration: InputDecoration(
                       labelText: tr(context, 'deviceType'),
                     ),
@@ -119,7 +118,7 @@ class _DevicesPageState extends State<DevicesPage> {
                         child: Text(tr(context, 'all')),
                       ),
                       ...types.map(
-                            (type) => DropdownMenuItem<int?>(
+                        (type) => DropdownMenuItem<int?>(
                           value: type['id'] as int,
                           child: Text('${type['name']}'),
                         ),
@@ -131,7 +130,7 @@ class _DevicesPageState extends State<DevicesPage> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int?>(
-                    value: _selectedRoomId,
+                    initialValue: _selectedRoomId,
                     decoration: InputDecoration(
                       labelText: tr(context, 'room'),
                     ),
@@ -141,7 +140,7 @@ class _DevicesPageState extends State<DevicesPage> {
                         child: Text(tr(context, 'all')),
                       ),
                       ...rooms.map(
-                            (room) => DropdownMenuItem<int?>(
+                        (room) => DropdownMenuItem<int?>(
                           value: room['id'] as int,
                           child: Text('${room['name']}'),
                         ),
@@ -153,7 +152,7 @@ class _DevicesPageState extends State<DevicesPage> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String?>(
-                    value: _selectedStatus,
+                    initialValue: _selectedStatus,
                     decoration: InputDecoration(
                       labelText: tr(context, 'status'),
                     ),
@@ -163,7 +162,7 @@ class _DevicesPageState extends State<DevicesPage> {
                         child: Text(tr(context, 'all')),
                       ),
                       ...deviceStatuses.map(
-                            (status) => DropdownMenuItem<String?>(
+                        (status) => DropdownMenuItem<String?>(
                           value: status,
                           child: Text(statusText(context, status)),
                         ),
@@ -222,48 +221,126 @@ class _DevicesPageState extends State<DevicesPage> {
                               horizontal: 12,
                               vertical: 6,
                             ),
-                            child: ListTile(
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
                               onTap: () => _openDeviceDetails(
                                 device['id'] as int,
                               ),
-                              leading: DeviceImage(
-                                imagePath:
-                                device['image_path'] as String?,
-                                typeName: device['type_name'] as String?,
-                                size: 56,
-                              ),
-                              title: Text(
-                                '${device['type_name']} - '
-                                    '${device['model']}',
-                              ),
-                              subtitle: Text(
-                                '${device['serial_number']}\n'
-                                    '${device['room_name']} • '
-                                    '${statusText(context, '${device['status']}')}',
-                              ),
-                              isThreeLine: true,
-                              trailing: PopupMenuButton<String>(
-                                onSelected: (value) {
-                                  if (value == 'edit') {
-                                    _openDeviceForm(device: device);
-                                  }
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  12,
+                                  4,
+                                  12,
+                                ),
+                                child: Row(
+                                  children: [
+                                    DeviceImage(
+                                      imagePath:
+                                          device['image_path'] as String?,
+                                      typeName: device['type_name'] as String?,
+                                      size: 58,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            '${device['model']}',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleMedium
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${device['type_name']}',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                                ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Row(
+                                            children: [
+                                              Icon(
+                                                Icons.meeting_room_outlined,
+                                                size: 14,
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Expanded(
+                                                child: Text(
+                                                  '${device['room_name']}'
+                                                  '${(device['serial_number'] ?? '') == '' ? '' : ' • ${device['serial_number']}'}',
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .bodySmall,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            right: 8,
+                                          ),
+                                          child: StatusChip(
+                                            status: '${device['status']}',
+                                            compact: true,
+                                          ),
+                                        ),
+                                        PopupMenuButton<String>(
+                                          onSelected: (value) {
+                                            if (value == 'edit') {
+                                              _openDeviceForm(device: device);
+                                            }
 
-                                  if (value == 'delete') {
-                                    _deleteDevice(
-                                      device['id'] as int,
-                                    );
-                                  }
-                                },
-                                itemBuilder: (_) => [
-                                  PopupMenuItem(
-                                    value: 'edit',
-                                    child: Text(tr(context, 'edit')),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'delete',
-                                    child: Text(tr(context, 'delete')),
-                                  ),
-                                ],
+                                            if (value == 'delete') {
+                                              _deleteDevice(
+                                                device['id'] as int,
+                                              );
+                                            }
+                                          },
+                                          itemBuilder: (_) => [
+                                            PopupMenuItem(
+                                              value: 'edit',
+                                              child: Text(tr(context, 'edit')),
+                                            ),
+                                            PopupMenuItem(
+                                              value: 'delete',
+                                              child:
+                                                  Text(tr(context, 'delete')),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           );

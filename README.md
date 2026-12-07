@@ -1,16 +1,71 @@
-# ajhezati
+# أجهزتي (Ajhezati)
 
-A new Flutter project.
+تطبيق Flutter لإدارة أجهزة الدائرة وعمليات الجرد، بواجهة عصرية ودعم كامل للغتين العربية والإنجليزية مع الوضعين الفاتح والداكن.
 
-## Getting Started
+## المميزات
 
-This project is a starting point for a Flutter application.
+- **إدارة الأجهزة:** إضافة/تعديل/حذف الأجهزة مع الصورة، النوع، الموديل، الرقم التسلسلي، المستخدم، الغرفة، المواصفات، الملحقات، الملاحظات والحالة.
+- **حقلان مستقلان:** «المواصفات» و«الملحقات» حقول منفصلة.
+- **إدارة الغرف وأنواع الأجهزة:** بحث وإضافة وتعديل وحذف مع منع الحذف عند الارتباط ببيانات.
+- **سجل الجرد:** تسجيل عمليات جرد لكل جهاز مع التاريخ والصور والملاحظات.
+- **الإحصائيات:** بحث وتصفية حسب النوع/الغرفة/الحالة، عرض الملخص مع مجموعات قابلة للتوسيع، وتصدير النتائج إلى **ملف Excel**.
+- **النسخ الاحتياطي:** تصدير/استيراد قاعدة البيانات كاملة بصيغة **JSON**.
+- **اللغة والمظهر:** حفظ الاختيار بشكل دائم عبر `shared_preferences` (عربي/إنجليزي، فاتح/داكن/حسب النظام).
 
-A few resources to get you started if this is your first Flutter project:
+## التقنيات
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+- Flutter / Dart
+- **Isar Community** (`isar_community`) كقاعدة بيانات محلية.
+- `shared_preferences` لحفظ الإعدادات.
+- `file_picker` لتصدير/استيراد الملفات.
+- `excel` لتوليد ملفات Excel.
+- `image_picker` لاختيار صور الأجهزة.
+- `intl` لتنسيق التواريخ.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## البنية
+
+```
+lib/
+  core/                 # المنطق الأساسي
+    models.dart         # مجموعات Isar + كود مولّد (models.g.dart)
+    database_helper.dart# طبقة الوصول للبيانات (CRUD، إحصائيات، JSON)
+    backup_helper.dart  # تصدير/استيراد JSON وملفات Excel
+    app_strings.dart    # الترجمات (ar/en)
+    app_language.dart   # لغة التطبيق الحالية
+    constants.dart      # الحالات، الألوان، الأيقونات
+    image_helper.dart   # اختيار وحفظ الصور
+  pages/                # شاشات التطبيق
+    home_page.dart      # التنقل السفلي
+    devices_page.dart
+    device_form_page.dart
+    device_details_page.dart
+    inventory_form_page.dart
+    statistics_page.dart
+    settings_page.dart
+    manage_items_page.dart
+  widgets/              # عناصر مشتركة (بطاقات، شرائح الحالة، ...)
+  main.dart             # نقطة البداية + الثيم + اللغة
+```
+
+## التشغيل
+
+```bash
+flutter pub get
+dart run build_runner build          # لتوليد models.g.dart عند تغيير مجموعات Isar
+flutter run
+```
+
+## توليد الأيقونات
+
+الصورة المصدر في `assets/icon.png`. بعد تغييرها:
+
+```bash
+dart run flutter_launcher_icons
+```
+
+## النسخ الاحتياطي
+
+- **تصدير:** الإعدادات ← إدارة البيانات ← «تصدير قاعدة البيانات» يحفظ ملف `ajhezati_backup_*.json`.
+- **استيراد:** «استيراد قاعدة البيانات» يقرأ ملف JSON ويستبدل البيانات الحالية بعد التأكيد.
+
+> ملاحظة: ملفات الصور المرتبطة بالأجهزة تُحفظ داخل مجلد التطبيق، لذا لا يتضمن ملف الـ JSON صوراً فعلية بل مساراتها.

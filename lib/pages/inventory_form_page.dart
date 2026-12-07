@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
-import 'package:sqflite/sqflite.dart';
 
 import '../core/app_strings.dart';
 import '../core/constants.dart';
@@ -19,8 +18,7 @@ class InventoryFormPage extends StatefulWidget {
   final Map<String, Object?> device;
 
   @override
-  State<InventoryFormPage> createState() =>
-      _InventoryFormPageState();
+  State<InventoryFormPage> createState() => _InventoryFormPageState();
 }
 
 class _InventoryFormPageState extends State<InventoryFormPage> {
@@ -28,6 +26,7 @@ class _InventoryFormPageState extends State<InventoryFormPage> {
   late final TextEditingController _serialController;
   late final TextEditingController _userController;
   late final TextEditingController _specsController;
+  late final TextEditingController _accessoriesController;
   late final TextEditingController _notesController;
 
   late int _typeId;
@@ -63,6 +62,10 @@ class _InventoryFormPageState extends State<InventoryFormPage> {
       text: '${widget.device['specs'] ?? ''}',
     );
 
+    _accessoriesController = TextEditingController(
+      text: '${widget.device['accessories'] ?? ''}',
+    );
+
     _notesController = TextEditingController();
   }
 
@@ -72,6 +75,7 @@ class _InventoryFormPageState extends State<InventoryFormPage> {
     _serialController.dispose();
     _userController.dispose();
     _specsController.dispose();
+    _accessoriesController.dispose();
     _notesController.dispose();
     super.dispose();
   }
@@ -158,20 +162,21 @@ class _InventoryFormPageState extends State<InventoryFormPage> {
         'serial_number': _serialController.text.trim(),
         'assigned_user': _userController.text.trim(),
         'specs': _specsController.text.trim(),
+        'accessories': _accessoriesController.text.trim(),
         'status': _status,
         'notes': _notesController.text.trim(),
         'image_path': _imagePath,
       });
 
       if (mounted) Navigator.pop(context, true);
-    } on DatabaseException catch (error) {
+    } on DuplicateEntryException {
       if (!mounted) return;
 
-      if (error.isUniqueConstraintError()) {
-        showAppMessage(context, tr(context, 'duplicate'));
-      } else {
-        showAppMessage(context, error.toString());
-      }
+      showAppMessage(context, tr(context, 'duplicate'));
+    } catch (error) {
+      if (!mounted) return;
+
+      showAppMessage(context, error.toString());
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -207,7 +212,7 @@ class _InventoryFormPageState extends State<InventoryFormPage> {
                 icon: const Icon(Icons.event),
                 label: Text(
                   '${tr(context, 'inventoryDate')}: '
-                      '${DateFormat('yyyy-MM-dd HH:mm').format(_inventoryDate)}',
+                  '${DateFormat('yyyy-MM-dd HH:mm').format(_inventoryDate)}',
                 ),
               ),
               const SizedBox(height: 16),
@@ -227,7 +232,7 @@ class _InventoryFormPageState extends State<InventoryFormPage> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<int>(
-                value: _typeId,
+                initialValue: _typeId,
                 decoration: InputDecoration(
                   labelText: tr(context, 'deviceType'),
                 ),
@@ -274,15 +279,25 @@ class _InventoryFormPageState extends State<InventoryFormPage> {
                 ),
               ),
               const SizedBox(height: 12),
+              TextField(
+                controller: _accessoriesController,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  labelText: tr(context, 'accessories'),
+                  alignLabelWithHint: true,
+                ),
+              ),
+              const SizedBox(height: 12),
               DropdownButtonFormField<int>(
-                value: _roomId,
+                initialValue: _roomId,
                 decoration: InputDecoration(
                   labelText: tr(context, 'room'),
                 ),
                 items: rooms.map((room) {
                   final floor = room['floor'] as String? ?? '';
                   final roomName = room['name'] as String? ?? '';
-                  final display = floor.isNotEmpty ? '$floor - $roomName' : roomName;
+                  final display =
+                      floor.isNotEmpty ? '$floor - $roomName' : roomName;
                   return DropdownMenuItem<int>(
                     value: room['id'] as int,
                     child: Text(display),
@@ -296,7 +311,7 @@ class _InventoryFormPageState extends State<InventoryFormPage> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: _status,
+                initialValue: _status,
                 decoration: InputDecoration(
                   labelText: tr(context, 'status'),
                 ),
@@ -326,11 +341,11 @@ class _InventoryFormPageState extends State<InventoryFormPage> {
                 onPressed: _saving ? null : _saveInventory,
                 icon: _saving
                     ? const SizedBox.square(
-                  dimension: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                  ),
-                )
+                        dimension: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                        ),
+                      )
                     : const Icon(Icons.save),
                 label: Text(tr(context, 'save')),
               ),

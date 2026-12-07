@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:sqflite/sqflite.dart';
 
 import '../core/app_strings.dart';
 import '../core/constants.dart';
@@ -24,16 +23,12 @@ class DeviceFormPage extends StatefulWidget {
 class _DeviceFormPageState extends State<DeviceFormPage> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
-  final TextEditingController _modelController =
-  TextEditingController();
-  final TextEditingController _serialController =
-  TextEditingController();
-  final TextEditingController _userController =
-  TextEditingController();
-  final TextEditingController _specsController =
-  TextEditingController();
-  final TextEditingController _notesController =
-  TextEditingController();
+  final TextEditingController _modelController = TextEditingController();
+  final TextEditingController _serialController = TextEditingController();
+  final TextEditingController _userController = TextEditingController();
+  final TextEditingController _specsController = TextEditingController();
+  final TextEditingController _accessoriesController = TextEditingController();
+  final TextEditingController _notesController = TextEditingController();
 
   int? _typeId;
   int? _roomId;
@@ -57,6 +52,7 @@ class _DeviceFormPageState extends State<DeviceFormPage> {
       _serialController.text = '${device['serial_number'] ?? ''}';
       _userController.text = '${device['assigned_user'] ?? ''}';
       _specsController.text = '${device['specs'] ?? ''}';
+      _accessoriesController.text = '${device['accessories'] ?? ''}';
       _notesController.text = '${device['notes'] ?? ''}';
     }
   }
@@ -67,6 +63,7 @@ class _DeviceFormPageState extends State<DeviceFormPage> {
     _serialController.dispose();
     _userController.dispose();
     _specsController.dispose();
+    _accessoriesController.dispose();
     _notesController.dispose();
     super.dispose();
   }
@@ -121,6 +118,7 @@ class _DeviceFormPageState extends State<DeviceFormPage> {
           'serial_number': _serialController.text.trim(),
           'assigned_user': _userController.text.trim(),
           'specs': _specsController.text.trim(),
+          'accessories': _accessoriesController.text.trim(),
           'status': _status,
           'notes': _notesController.text.trim(),
           'image_path': _imagePath,
@@ -129,14 +127,14 @@ class _DeviceFormPageState extends State<DeviceFormPage> {
       );
 
       if (mounted) Navigator.pop(context, true);
-    } on DatabaseException catch (error) {
+    } on DuplicateEntryException {
       if (!mounted) return;
 
-      if (error.isUniqueConstraintError()) {
-        showAppMessage(context, tr(context, 'duplicate'));
-      } else {
-        showAppMessage(context, error.toString());
-      }
+      showAppMessage(context, tr(context, 'duplicate'));
+    } catch (error) {
+      if (!mounted) return;
+
+      showAppMessage(context, error.toString());
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -221,7 +219,7 @@ class _DeviceFormPageState extends State<DeviceFormPage> {
                   ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<int>(
-                  value: _typeId,
+                  initialValue: _typeId,
                   validator: _requiredSelection,
                   decoration: InputDecoration(
                     labelText: tr(context, 'deviceType'),
@@ -268,8 +266,17 @@ class _DeviceFormPageState extends State<DeviceFormPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                TextFormField(
+                  controller: _accessoriesController,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: tr(context, 'accessories'),
+                    alignLabelWithHint: true,
+                  ),
+                ),
+                const SizedBox(height: 12),
                 DropdownButtonFormField<int>(
-                  value: _roomId,
+                  initialValue: _roomId,
                   validator: _requiredSelection,
                   decoration: InputDecoration(
                     labelText: tr(context, 'room'),
@@ -277,7 +284,8 @@ class _DeviceFormPageState extends State<DeviceFormPage> {
                   items: rooms.map((room) {
                     final floor = room['floor'] as String? ?? '';
                     final roomName = room['name'] as String? ?? '';
-                    final display = floor.isNotEmpty ? '$floor - $roomName' : roomName;
+                    final display =
+                        floor.isNotEmpty ? '$floor - $roomName' : roomName;
                     return DropdownMenuItem<int>(
                       value: room['id'] as int,
                       child: Text(display),
@@ -289,7 +297,7 @@ class _DeviceFormPageState extends State<DeviceFormPage> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: _status,
+                  initialValue: _status,
                   decoration: InputDecoration(
                     labelText: tr(context, 'status'),
                   ),
@@ -319,11 +327,11 @@ class _DeviceFormPageState extends State<DeviceFormPage> {
                   onPressed: _saving ? null : _saveDevice,
                   icon: _saving
                       ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                    ),
-                  )
+                          dimension: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                          ),
+                        )
                       : const Icon(Icons.save),
                   label: Text(tr(context, 'save')),
                 ),

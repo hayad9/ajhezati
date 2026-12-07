@@ -47,6 +47,48 @@ String normalizeStatus(String? status) {
   return deviceStatuses.first;
 }
 
+Color statusColor(String status) {
+  switch (normalizeStatus(status)) {
+    case 'new':
+      return const Color(0xFF176B5B);
+    case 'clean':
+      return const Color(0xFF2E7D32);
+    case 'minorDamage':
+      return const Color(0xFFEF6C00);
+    case 'maintenance':
+      return const Color(0xFFF9A825);
+    case 'warehouse':
+      return const Color(0xFF1565C0);
+    case 'outOfService':
+      return const Color(0xFFC62828);
+    case 'missing':
+      return const Color(0xFF6A1B9A);
+    default:
+      return const Color(0xFF176B5B);
+  }
+}
+
+IconData statusIcon(String status) {
+  switch (normalizeStatus(status)) {
+    case 'new':
+      return Icons.fiber_new;
+    case 'clean':
+      return Icons.check_circle_outline;
+    case 'minorDamage':
+      return Icons.report_problem_outlined;
+    case 'maintenance':
+      return Icons.build_outlined;
+    case 'warehouse':
+      return Icons.warehouse_outlined;
+    case 'outOfService':
+      return Icons.power_off_outlined;
+    case 'missing':
+      return Icons.search_off;
+    default:
+      return Icons.help_outline;
+  }
+}
+
 IconData getDeviceTypeIcon(String? typeName) {
   final name = (typeName ?? '').toLowerCase();
   if (name.contains('لابتوب') || name.contains('laptop')) {

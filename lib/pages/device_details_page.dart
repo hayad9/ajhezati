@@ -18,8 +18,7 @@ class DeviceDetailsPage extends StatefulWidget {
   final int deviceId;
 
   @override
-  State<DeviceDetailsPage> createState() =>
-      _DeviceDetailsPageState();
+  State<DeviceDetailsPage> createState() => _DeviceDetailsPageState();
 }
 
 class _DeviceDetailsPageState extends State<DeviceDetailsPage> {
@@ -28,8 +27,8 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> {
   }
 
   Future<void> _editDevice(
-      Map<String, Object?> device,
-      ) async {
+    Map<String, Object?> device,
+  ) async {
     final changed = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
@@ -41,8 +40,8 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> {
   }
 
   Future<void> _addInventory(
-      Map<String, Object?> device,
-      ) async {
+    Map<String, Object?> device,
+  ) async {
     final changed = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
@@ -66,8 +65,7 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> {
     return FutureBuilder<Map<String, Object?>?>(
       future: DatabaseHelper.instance.getDevice(widget.deviceId),
       builder: (context, deviceSnapshot) {
-        if (deviceSnapshot.connectionState ==
-            ConnectionState.waiting) {
+        if (deviceSnapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
@@ -92,9 +90,9 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> {
               ),
               IconButton(
                 onPressed: () async {
+                  final navigator = Navigator.of(context);
                   final confirmed = await showDeleteConfirmation(context);
                   if (!confirmed) return;
-                  final navigator = Navigator.of(context);
                   await DatabaseHelper.instance.deleteDevice(widget.deviceId);
                   if (!mounted) return;
                   navigator.pop(true);
@@ -114,56 +112,81 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> {
                 ),
               ),
               const SizedBox(height: 16),
-              DetailItem(
-                label: tr(context, 'deviceType'),
-                value: '${device['type_name']}',
-              ),
-              DetailItem(
-                label: tr(context, 'model'),
-                value: '${device['model']}',
-              ),
-              DetailItem(
-                label: tr(context, 'serialNumber'),
-                value: '${device['serial_number']}',
-              ),
-              DetailItem(
-                label: tr(context, 'assignedUser'),
-                value: '${device['assigned_user'] ?? ''}',
-              ),
-              DetailItem(
-                label: tr(context, 'specs'),
-                value: '${device['specs'] ?? ''}',
-              ),
-              DetailItem(
-                label: tr(context, 'room'),
-                value: '${device['room_name']}',
-              ),
-              DetailItem(
-                label: tr(context, 'status'),
-                value: statusText(
-                  context,
-                  '${device['status']}',
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  child: Column(
+                    children: [
+                      DetailItem(
+                        label: tr(context, 'deviceType'),
+                        value: '${device['type_name']}',
+                      ),
+                      DetailItem(
+                        label: tr(context, 'model'),
+                        value: '${device['model']}',
+                      ),
+                      DetailItem(
+                        label: tr(context, 'serialNumber'),
+                        value: '${device['serial_number']}',
+                      ),
+                      DetailItem(
+                        label: tr(context, 'assignedUser'),
+                        value: '${device['assigned_user'] ?? ''}',
+                      ),
+                      DetailItem(
+                        label: tr(context, 'specs'),
+                        value: '${device['specs'] ?? ''}',
+                      ),
+                      DetailItem(
+                        label: tr(context, 'accessories'),
+                        value: '${device['accessories'] ?? ''}',
+                      ),
+                      DetailItem(
+                        label: tr(context, 'room'),
+                        value: '${device['room_name']}',
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            Text(
+                              tr(context, 'status'),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
+                            const Spacer(),
+                            StatusChip(status: '${device['status']}'),
+                          ],
+                        ),
+                      ),
+                      DetailItem(
+                        label: tr(context, 'notes'),
+                        value: '${device['notes'] ?? ''}',
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              DetailItem(
-                label: tr(context, 'notes'),
-                value: '${device['notes'] ?? ''}',
+              SectionHeader(
+                title: tr(context, 'inventoryHistory'),
+                icon: Icons.history,
               ),
-              const Divider(height: 32),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      tr(context, 'inventoryHistory'),
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ),
-                  FilledButton.icon(
-                    onPressed: () => _addInventory(device),
-                    icon: const Icon(Icons.fact_check),
-                    label: Text(tr(context, 'addInventory')),
-                  ),
-                ],
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: FilledButton.icon(
+                  onPressed: () => _addInventory(device),
+                  icon: const Icon(Icons.fact_check),
+                  label: Text(tr(context, 'addInventory')),
+                ),
               ),
               const SizedBox(height: 12),
               FutureBuilder<List<Map<String, Object?>>>(
@@ -199,8 +222,7 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> {
                       return Card(
                         child: ListTile(
                           leading: DeviceImage(
-                            imagePath:
-                            record['image_path'] as String?,
+                            imagePath: record['image_path'] as String?,
                             typeName: record['type_name'] as String?,
                             size: 54,
                           ),
@@ -211,8 +233,8 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> {
                           ),
                           subtitle: Text(
                             '${record['room_name']}\n'
-                                '${statusText(context, '${record['status']}')}'
-                                '${notes.isEmpty ? '' : '\n$notes'}',
+                            '${statusText(context, '${record['status']}')}'
+                            '${notes.isEmpty ? '' : '\n$notes'}',
                           ),
                           isThreeLine: true,
                           trailing: IconButton(

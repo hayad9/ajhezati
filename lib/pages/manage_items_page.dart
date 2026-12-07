@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:sqflite/sqflite.dart';
 
 import '../core/app_strings.dart';
 import '../core/constants.dart';
@@ -17,8 +16,7 @@ class ManageItemsPage extends StatefulWidget {
   final String title;
 
   @override
-  State<ManageItemsPage> createState() =>
-      _ManageItemsPageState();
+  State<ManageItemsPage> createState() => _ManageItemsPageState();
 }
 
 class _ManageItemsPageState extends State<ManageItemsPage> {
@@ -47,9 +45,7 @@ class _ManageItemsPageState extends State<ManageItemsPage> {
       builder: (dialogContext) {
         return AlertDialog(
           title: Text(
-            item == null
-                ? tr(context, 'add')
-                : tr(context, 'edit'),
+            item == null ? tr(context, 'add') : tr(context, 'edit'),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -117,20 +113,20 @@ class _ManageItemsPageState extends State<ManageItemsPage> {
       }
 
       if (mounted) setState(() {});
-    } on DatabaseException catch (error) {
+    } on DuplicateEntryException {
       if (!mounted) return;
 
-      if (error.isUniqueConstraintError()) {
-        showAppMessage(context, tr(context, 'duplicate'));
-      } else {
-        showAppMessage(context, error.toString());
-      }
+      showAppMessage(context, tr(context, 'duplicate'));
+    } catch (error) {
+      if (!mounted) return;
+
+      showAppMessage(context, error.toString());
     }
   }
 
   Future<void> _deleteItem(
-      Map<String, Object?> item,
-      ) async {
+    Map<String, Object?> item,
+  ) async {
     final confirmed = await showDeleteConfirmation(context);
     if (!confirmed) return;
 
@@ -141,7 +137,7 @@ class _ManageItemsPageState extends State<ManageItemsPage> {
       );
 
       if (mounted) setState(() {});
-    } on DatabaseException {
+    } on DuplicateEntryException {
       if (mounted) {
         showAppMessage(context, tr(context, 'cannotDelete'));
       }
@@ -170,7 +166,8 @@ class _ManageItemsPageState extends State<ManageItemsPage> {
               final item = items[index];
               final floor = item['floor'] as String? ?? '';
               final roomName = item['name'] as String? ?? '';
-              final titleText = floor.isNotEmpty ? '$floor - $roomName' : roomName;
+              final titleText =
+                  floor.isNotEmpty ? '$floor - $roomName' : roomName;
 
               return ListTile(
                 leading: Icon(
