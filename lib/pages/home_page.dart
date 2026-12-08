@@ -55,15 +55,18 @@ class _HomePageState extends State<HomePage> {
         },
         destinations: [
           NavigationDestination(
-            icon: const Icon(Icons.devices),
+            icon: const Icon(Icons.devices_outlined),
+            selectedIcon: const Icon(Icons.devices),
             label: tr(context, 'devices'),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.bar_chart),
+            icon: const Icon(Icons.bar_chart_outlined),
+            selectedIcon: const Icon(Icons.bar_chart),
             label: tr(context, 'statistics'),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.settings),
+            icon: const Icon(Icons.settings_outlined),
+            selectedIcon: const Icon(Icons.settings),
             label: tr(context, 'settings'),
           ),
         ],

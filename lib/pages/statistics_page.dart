@@ -79,10 +79,11 @@ class _StatisticsPageState extends State<StatisticsPage> {
         name: tr(context, 'devices'),
         headers: [
           tr(context, 'deviceType'),
+          tr(context, 'room'),
+          tr(context, 'floor'),
+          tr(context, 'assignedUser'),
           tr(context, 'model'),
           tr(context, 'serialNumber'),
-          tr(context, 'assignedUser'),
-          tr(context, 'room'),
           tr(context, 'status'),
           tr(context, 'specs'),
           tr(context, 'accessories'),
@@ -92,10 +93,11 @@ class _StatisticsPageState extends State<StatisticsPage> {
             .map(
               (device) => <Object?>[
                 device['type_name'],
+                device['room_name'],
+                device['floor'],
+                device['assigned_user'],
                 device['model'],
                 device['serial_number'],
-                device['assigned_user'],
-                device['room_name'],
                 statusText(context, '${device['status']}'),
                 device['specs'],
                 device['accessories'],

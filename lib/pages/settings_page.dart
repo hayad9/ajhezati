@@ -136,6 +136,16 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
               ListTile(
+                leading: const Icon(Icons.layers_outlined),
+                title: Text(tr(context, 'floors')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _openManager(
+                  table: 'floors',
+                  title: tr(context, 'floors'),
+                ),
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
                 leading: const Icon(Icons.category_outlined),
                 title: Text(tr(context, 'deviceTypes')),
                 trailing: const Icon(Icons.chevron_right),
@@ -209,7 +219,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                       ButtonSegment<ThemeMode>(
                         value: ThemeMode.system,
-                        icon: const Icon(Icons.brightness_auto_outlined, size: 18),
+                        icon: const Icon(Icons.brightness_auto_outlined,
+                            size: 18),
                         label: Text(tr(context, 'system')),
                       ),
                     ],

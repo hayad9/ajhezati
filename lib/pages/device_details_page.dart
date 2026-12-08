@@ -60,6 +60,86 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> {
     _refresh();
   }
 
+  Widget _buildHeaderCard(
+    BuildContext context,
+    Map<String, Object?> device,
+  ) {
+    final theme = Theme.of(context);
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: AlignmentDirectional.topStart,
+            end: AlignmentDirectional.bottomEnd,
+            colors: [
+              theme.colorScheme.primary.withValues(alpha: 0.18),
+              theme.colorScheme.primary.withValues(alpha: 0.04),
+            ],
+          ),
+        ),
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            DeviceImage(
+              imagePath: device['image_path'] as String?,
+              typeName: device['type_name'] as String?,
+              size: 104,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${device['model']}',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${device['type_name']}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  StatusChip(status: '${device['status']}'),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// بطاقة معلومات بصفوف مفصولة بخطوط رفيعة لإظهار البيانات بشكل مرتب.
+  Widget _buildInfoCard(BuildContext context, List<Widget> children) {
+    final divider = Divider(
+      height: 1,
+      indent: 16,
+      endIndent: 16,
+      color:
+          Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5),
+    );
+
+    final rows = <Widget>[];
+    for (var index = 0; index < children.length; index++) {
+      if (index > 0) rows.add(divider);
+      rows.add(children[index]);
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(children: rows),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<Map<String, Object?>?>(
@@ -104,78 +184,81 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> {
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Center(
-                child: DeviceImage(
-                  imagePath: device['image_path'] as String?,
-                  typeName: device['type_name'] as String?,
-                  size: 190,
-                ),
+              _buildHeaderCard(context, device),
+              SectionHeader(
+                title: tr(context, 'basicInfo'),
+                icon: Icons.badge_outlined,
               ),
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  child: Column(
-                    children: [
-                      DetailItem(
-                        label: tr(context, 'deviceType'),
-                        value: '${device['type_name']}',
-                      ),
-                      DetailItem(
-                        label: tr(context, 'model'),
-                        value: '${device['model']}',
-                      ),
-                      DetailItem(
-                        label: tr(context, 'serialNumber'),
-                        value: '${device['serial_number']}',
-                      ),
-                      DetailItem(
-                        label: tr(context, 'assignedUser'),
-                        value: '${device['assigned_user'] ?? ''}',
-                      ),
-                      DetailItem(
-                        label: tr(context, 'specs'),
-                        value: '${device['specs'] ?? ''}',
-                      ),
-                      DetailItem(
-                        label: tr(context, 'accessories'),
-                        value: '${device['accessories'] ?? ''}',
-                      ),
-                      DetailItem(
-                        label: tr(context, 'room'),
-                        value: '${device['room_name']}',
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Row(
-                          children: [
-                            Text(
-                              tr(context, 'status'),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                            ),
-                            const Spacer(),
-                            StatusChip(status: '${device['status']}'),
-                          ],
-                        ),
-                      ),
-                      DetailItem(
-                        label: tr(context, 'notes'),
-                        value: '${device['notes'] ?? ''}',
-                      ),
-                    ],
+              _buildInfoCard(context, [
+                InfoRow(
+                  icon: Icons.category_outlined,
+                  label: tr(context, 'deviceType'),
+                  value: '${device['type_name']}',
+                ),
+                InfoRow(
+                  icon: Icons.memory_outlined,
+                  label: tr(context, 'model'),
+                  value: '${device['model']}',
+                ),
+                InfoRow(
+                  icon: Icons.qr_code_2_outlined,
+                  label: tr(context, 'serialNumber'),
+                  value: '${device['serial_number']}',
+                ),
+                InfoRow(
+                  icon: Icons.person_outline,
+                  label: tr(context, 'assignedUser'),
+                  value: '${device['assigned_user'] ?? ''}',
+                ),
+                InfoRow(
+                  icon: Icons.meeting_room_outlined,
+                  label: tr(context, 'room'),
+                  value: '${device['room_name']}',
+                ),
+                InfoRow(
+                  icon: Icons.layers_outlined,
+                  label: tr(context, 'floor'),
+                  value: '${device['floor'] ?? ''}',
+                ),
+                InfoRow(
+                  icon: Icons.flag_outlined,
+                  label: tr(context, 'status'),
+                  value: '${device['status']}',
+                  trailing: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: StatusChip(status: '${device['status']}'),
                   ),
                 ),
+              ]),
+              SectionHeader(
+                title: tr(context, 'techDetails'),
+                icon: Icons.tune_outlined,
               ),
+              _buildInfoCard(context, [
+                DetailItem(
+                  label: tr(context, 'specs'),
+                  value: '${device['specs'] ?? ''}',
+                ),
+                DetailItem(
+                  label: tr(context, 'accessories'),
+                  value: '${device['accessories'] ?? ''}',
+                ),
+              ]),
+              SectionHeader(
+                title: tr(context, 'notes'),
+                icon: Icons.sticky_note_2_outlined,
+              ),
+              _buildInfoCard(context, [
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    '${device['notes'] ?? ''}'.trim().isEmpty
+                        ? tr(context, 'noNotes')
+                        : '${device['notes']}',
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                ),
+              ]),
               SectionHeader(
                 title: tr(context, 'inventoryHistory'),
                 icon: Icons.history,

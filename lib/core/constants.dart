@@ -32,10 +32,10 @@ String statusText(BuildContext context, String status) {
 }
 
 String trStatus(
-    BuildContext context,
-    String arabic,
-    String english,
-    ) {
+  BuildContext context,
+  String arabic,
+  String english,
+) {
   return Localizations.localeOf(context).languageCode == 'ar'
       ? arabic
       : english;
@@ -68,6 +68,21 @@ Color statusColor(String status) {
   }
 }
 
+/// لون خلفية هادئ لشارة الحالة يتناسب مع الوضع اللوني الحالي.
+Color statusChipBackground(String status, Brightness brightness) {
+  return statusColor(status).withValues(
+    alpha: brightness == Brightness.light ? 0.14 : 0.26,
+  );
+}
+
+/// لون نص/أيقونة الشارة بتباين واضح في الوضعين الفاتح والداكن.
+Color statusChipForeground(String status, Brightness brightness) {
+  final base = statusColor(status);
+  return brightness == Brightness.light
+      ? Color.lerp(base, Colors.black, 0.45)!
+      : Color.lerp(base, Colors.white, 0.6)!;
+}
+
 IconData statusIcon(String status) {
   switch (normalizeStatus(status)) {
     case 'new':
@@ -94,7 +109,10 @@ IconData getDeviceTypeIcon(String? typeName) {
   if (name.contains('لابتوب') || name.contains('laptop')) {
     return Icons.laptop;
   }
-  if (name.contains('ديسكتوب') || name.contains('desktop') || name.contains('مكتبي') || name.contains('pc')) {
+  if (name.contains('ديسكتوب') ||
+      name.contains('desktop') ||
+      name.contains('مكتبي') ||
+      name.contains('pc')) {
     return Icons.desktop_windows;
   }
   if (name.contains('طابعة') || name.contains('printer')) {
@@ -103,7 +121,9 @@ IconData getDeviceTypeIcon(String? typeName) {
   if (name.contains('شاشة') || name.contains('monitor')) {
     return Icons.desktop_mac;
   }
-  if (name.contains('راوتر') || name.contains('router') || name.contains('switch')) {
+  if (name.contains('راوتر') ||
+      name.contains('router') ||
+      name.contains('switch')) {
     return Icons.router;
   }
   return Icons.devices;

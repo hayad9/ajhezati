@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:isar_community/isar.dart';
+import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
 import 'constants.dart';
@@ -44,6 +45,12 @@ class DatabaseHelper {
 
   static final DatabaseHelper instance = DatabaseHelper._();
 
+  /// Name written into (and required by) every backup file.
+  static const String _backupAppName = 'ajhezati';
+
+  /// Current backup format version. Bump when the structure changes.
+  static const int _backupVersion = 2;
+
   Isar? _isar;
 
   Future<Isar> get database async {
@@ -55,6 +62,7 @@ class DatabaseHelper {
       [
         RoomSchema,
         DeviceTypeSchema,
+        FloorSchema,
         DeviceSchema,
         InventoryRecordSchema,
       ],
@@ -79,7 +87,7 @@ class DatabaseHelper {
     await isar.writeTxn(() async {
       await isar.rooms.put(Room()
         ..name = 'الغرفة الرئيسية / Main room'
-        ..floor = 'الطابق الأرضي'
+        ..floor = 'الطابق الأرضي / Ground floor'
         ..notes = ''
         ..createdAt = now);
 
@@ -94,6 +102,17 @@ class DatabaseHelper {
           ..name = 'طابعة / Printer'
           ..createdAt = now,
       ]);
+
+      if (await isar.floors.count() == 0) {
+        await isar.floors.putAll([
+          Floor()
+            ..name = 'الطابق الأرضي / Ground floor'
+            ..createdAt = now,
+          Floor()
+            ..name = 'الطابق الأول / First floor'
+            ..createdAt = now,
+        ]);
+      }
     });
   }
 
@@ -135,6 +154,21 @@ class DatabaseHelper {
         .toList();
   }
 
+  Future<List<Map<String, Object?>>> getFloors() async {
+    final isar = await database;
+    final floors = await isar.floors.where().findAll();
+    floors.sort(
+      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
+    return floors
+        .map((floor) => {
+              'id': floor.id,
+              'name': floor.name,
+              'created_at': floor.createdAt.toIso8601String(),
+            })
+        .toList();
+  }
+
   Future<int> addNamedItem(
     String table,
     String name, {
@@ -153,6 +187,21 @@ class DatabaseHelper {
         ..createdAt = DateTime.now();
       await isar.writeTxn(() => isar.rooms.put(room));
       return room.id;
+    }
+
+    if (table == 'floors') {
+      final existing = await isar.floors
+          .filter()
+          .nameEqualTo(trimmed, caseSensitive: false)
+          .findFirst();
+
+      if (existing != null) throw const DuplicateEntryException();
+
+      final item = Floor()
+        ..name = trimmed
+        ..createdAt = DateTime.now();
+      await isar.writeTxn(() => isar.floors.put(item));
+      return item.id;
     }
 
     final existing = await isar.deviceTypes
@@ -190,6 +239,28 @@ class DatabaseHelper {
       return;
     }
 
+    if (table == 'floors') {
+      final existing = await isar.floors
+          .filter()
+          .nameEqualTo(trimmed, caseSensitive: false)
+          .findFirst();
+
+      if (existing != null && existing.id != id) {
+        throw const DuplicateEntryException();
+      }
+
+      final item = await isar.floors.get(id);
+      if (item == null) return;
+      final previousName = item.name;
+      item.name = trimmed;
+      await isar.writeTxn(() => isar.floors.put(item));
+
+      if (previousName != trimmed) {
+        await _renameFloorInRooms(isar, previousName, trimmed);
+      }
+      return;
+    }
+
     final existing = await isar.deviceTypes
         .filter()
         .nameEqualTo(trimmed, caseSensitive: false)
@@ -217,13 +288,45 @@ class DatabaseHelper {
       return;
     }
 
+    if (table == 'floors') {
+      final floor = await isar.floors.get(id);
+      if (floor == null) return;
+
+      final rooms = await isar.rooms.where().findAll();
+      if (rooms.any((room) => room.floor == floor.name)) {
+        throw const DuplicateEntryException();
+      }
+
+      await isar.writeTxn(() => isar.floors.delete(id));
+      return;
+    }
+
     final used = await isar.devices.filter().typeIdEqualTo(id).count();
     if (used > 0) throw const DuplicateEntryException();
     await isar.writeTxn(() => isar.deviceTypes.delete(id));
   }
 
+  /// Syncs the floor name stored on rooms after a floor is renamed.
+  Future<void> _renameFloorInRooms(
+    Isar isar,
+    String previousName,
+    String newName,
+  ) async {
+    final rooms = await isar.rooms.where().findAll();
+    final affected = rooms.where((room) => room.floor == previousName).toList();
+
+    if (affected.isEmpty) return;
+
+    await isar.writeTxn(() async {
+      for (final room in affected) {
+        room.floor = newName;
+      }
+      await isar.rooms.putAll(affected);
+    });
+  }
+
   void _checkTable(String table) {
-    if (table != 'rooms' && table != 'device_types') {
+    if (table != 'rooms' && table != 'device_types' && table != 'floors') {
       throw ArgumentError('Invalid table');
     }
   }
@@ -536,12 +639,55 @@ class DatabaseHelper {
 
     final rooms = await isar.rooms.where().findAll();
     final types = await isar.deviceTypes.where().findAll();
+    final floors = await isar.floors.where().findAll();
     final devices = await isar.devices.where().findAll();
     final records = await isar.inventoryRecords.where().findAll();
 
+    // تُضمَّن الصور داخل النسخة بصيغة base64 حتى تُستعاد على أي جهاز.
+    final devicesJson = <Map<String, dynamic>>[];
+    for (final device in devices) {
+      devicesJson.add({
+        'id': device.id,
+        'type_id': device.typeId,
+        'room_id': device.roomId,
+        'model': device.model,
+        'serial_number': device.serialNumber,
+        'assigned_user': device.assignedUser,
+        'status': device.status,
+        'specs': device.specs,
+        'accessories': device.accessories,
+        'notes': device.notes,
+        'image_path': device.imagePath,
+        'image_data': await _encodeImage(device.imagePath),
+        'created_at': device.createdAt.toIso8601String(),
+        'updated_at': device.updatedAt.toIso8601String(),
+      });
+    }
+
+    final recordsJson = <Map<String, dynamic>>[];
+    for (final record in records) {
+      recordsJson.add({
+        'id': record.id,
+        'device_id': record.deviceId,
+        'inventory_date': record.inventoryDate.toIso8601String(),
+        'room_id': record.roomId,
+        'type_id': record.typeId,
+        'model': record.model,
+        'serial_number': record.serialNumber,
+        'assigned_user': record.assignedUser,
+        'status': record.status,
+        'specs': record.specs,
+        'accessories': record.accessories,
+        'notes': record.notes,
+        'image_path': record.imagePath,
+        'image_data': await _encodeImage(record.imagePath),
+        'created_at': record.createdAt.toIso8601String(),
+      });
+    }
+
     final data = <String, dynamic>{
-      'app': 'ajhezati',
-      'version': 1,
+      'app': _backupAppName,
+      'version': _backupVersion,
       'exported_at': DateTime.now().toIso8601String(),
       'rooms': rooms
           .map((room) => {
@@ -559,61 +705,68 @@ class DatabaseHelper {
                 'created_at': type.createdAt.toIso8601String(),
               })
           .toList(),
-      'devices': devices
-          .map((device) => {
-                'id': device.id,
-                'type_id': device.typeId,
-                'room_id': device.roomId,
-                'model': device.model,
-                'serial_number': device.serialNumber,
-                'assigned_user': device.assignedUser,
-                'status': device.status,
-                'specs': device.specs,
-                'accessories': device.accessories,
-                'notes': device.notes,
-                'image_path': device.imagePath,
-                'created_at': device.createdAt.toIso8601String(),
-                'updated_at': device.updatedAt.toIso8601String(),
+      'floors': floors
+          .map((floor) => {
+                'id': floor.id,
+                'name': floor.name,
+                'created_at': floor.createdAt.toIso8601String(),
               })
           .toList(),
-      'inventory_records': records
-          .map((record) => {
-                'id': record.id,
-                'device_id': record.deviceId,
-                'inventory_date': record.inventoryDate.toIso8601String(),
-                'room_id': record.roomId,
-                'type_id': record.typeId,
-                'model': record.model,
-                'serial_number': record.serialNumber,
-                'assigned_user': record.assignedUser,
-                'status': record.status,
-                'specs': record.specs,
-                'accessories': record.accessories,
-                'notes': record.notes,
-                'image_path': record.imagePath,
-                'created_at': record.createdAt.toIso8601String(),
-              })
-          .toList(),
+      'devices': devicesJson,
+      'inventory_records': recordsJson,
     };
 
     return const JsonEncoder.withIndent('  ').convert(data);
   }
 
+  /// Keys that every valid backup must contain.
+  static const List<String> _requiredBackupKeys = [
+    'rooms',
+    'device_types',
+    'floors',
+    'devices',
+    'inventory_records',
+  ];
+
   Future<void> importFromJson(String content) async {
-    final decoded = jsonDecode(content);
+    // 1) تحليل الملف والتأكد من أنه كائن JSON.
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(content);
+    } on FormatException {
+      throw const FormatException('Invalid backup file');
+    }
+
     if (decoded is! Map) {
       throw const FormatException('Invalid backup file');
     }
 
     final map = decoded.cast<String, dynamic>();
 
+    // 2) التحقق الكامل من الهوية والحقول المطلوبة *قبل* أي تعديل على البيانات.
+    if (map['app'] != _backupAppName) {
+      throw const FormatException('Not an ajhezati backup');
+    }
+
+    final version = map['version'];
+    if (version is! int || version > _backupVersion) {
+      throw const FormatException('Unsupported backup version');
+    }
+
+    for (final key in _requiredBackupKeys) {
+      final value = map[key];
+      if (value is! List) {
+        throw FormatException('Missing backup field: $key');
+      }
+    }
+
     final roomsJson = _asList(map['rooms']);
     final typesJson = _asList(map['device_types']);
+    final floorsJson = _asList(map['floors']);
     final devicesJson = _asList(map['devices']);
     final recordsJson = _asList(map['inventory_records']);
 
-    final isar = await database;
-
+    // 3) تحليل الكيانات (بما فيها فك ترميز الصور وحفظها) قبل بدء المعاملة.
     final rooms = roomsJson.map((json) {
       final object = Room()
         ..id = _asId(json['id'])
@@ -632,8 +785,18 @@ class DatabaseHelper {
       return object;
     }).toList();
 
-    final devices = devicesJson.map((json) {
-      final object = Device()
+    final floors = floorsJson.map((json) {
+      final object = Floor()
+        ..id = _asId(json['id'])
+        ..name = _text(json['name'])
+        ..createdAt = _parseDate(json['created_at']) ?? DateTime.now();
+      return object;
+    }).toList();
+
+    final devices = <Device>[];
+    for (final json in devicesJson) {
+      final restoredPath = await _decodeAndSaveImage(json['image_data']);
+      devices.add(Device()
         ..id = _asId(json['id'])
         ..typeId = _asInt(json['type_id'])
         ..roomId = _asInt(json['room_id'])
@@ -644,14 +807,15 @@ class DatabaseHelper {
         ..specs = _text(json['specs'])
         ..accessories = _text(json['accessories'])
         ..notes = _text(json['notes'])
-        ..imagePath = _nullableText(json['image_path'])
+        ..imagePath = restoredPath ?? _nullableText(json['image_path'])
         ..createdAt = _parseDate(json['created_at']) ?? DateTime.now()
-        ..updatedAt = _parseDate(json['updated_at']) ?? DateTime.now();
-      return object;
-    }).toList();
+        ..updatedAt = _parseDate(json['updated_at']) ?? DateTime.now());
+    }
 
-    final records = recordsJson.map((json) {
-      final object = InventoryRecord()
+    final records = <InventoryRecord>[];
+    for (final json in recordsJson) {
+      final restoredPath = await _decodeAndSaveImage(json['image_data']);
+      records.add(InventoryRecord()
         ..id = _asId(json['id'])
         ..deviceId = _asInt(json['device_id'])
         ..inventoryDate = _parseDate(json['inventory_date']) ?? DateTime.now()
@@ -664,19 +828,22 @@ class DatabaseHelper {
         ..specs = _text(json['specs'])
         ..accessories = _text(json['accessories'])
         ..notes = _text(json['notes'])
-        ..imagePath = _nullableText(json['image_path'])
-        ..createdAt = _parseDate(json['created_at']) ?? DateTime.now();
-      return object;
-    }).toList();
+        ..imagePath = restoredPath ?? _nullableText(json['image_path'])
+        ..createdAt = _parseDate(json['created_at']) ?? DateTime.now());
+    }
 
+    // 4) المسح والكتابة في معاملة واحدة بعد نجاح التحقق الكامل.
+    final isar = await database;
     await isar.writeTxn(() async {
       await isar.inventoryRecords.clear();
       await isar.devices.clear();
       await isar.deviceTypes.clear();
+      await isar.floors.clear();
       await isar.rooms.clear();
 
       if (rooms.isNotEmpty) await isar.rooms.putAll(rooms);
       if (types.isNotEmpty) await isar.deviceTypes.putAll(types);
+      if (floors.isNotEmpty) await isar.floors.putAll(floors);
       if (devices.isNotEmpty) await isar.devices.putAll(devices);
       if (records.isNotEmpty) await isar.inventoryRecords.putAll(records);
     });
@@ -718,6 +885,7 @@ class DatabaseHelper {
       'updated_at': device.updatedAt.toIso8601String(),
       'type_name': types[device.typeId] ?? '',
       'room_name': room == null ? '' : _roomLabel(room),
+      'floor': room?.floor ?? '',
     };
   }
 
@@ -763,5 +931,36 @@ class DatabaseHelper {
     if (await imageFile.exists()) {
       await imageFile.delete();
     }
+  }
+
+  /// Reads the image at [imagePath] and returns it as a base64 string, or
+  /// `null` when there is no image or the file is missing.
+  Future<String?> _encodeImage(String? imagePath) async {
+    if (imagePath == null || imagePath.isEmpty) return null;
+
+    final imageFile = File(imagePath);
+    if (!await imageFile.exists()) return null;
+
+    return base64Encode(await imageFile.readAsBytes());
+  }
+
+  /// Decodes a base64 [data] image, stores it inside the app's
+  /// `device_images` folder and returns the new file path.
+  Future<String?> _decodeAndSaveImage(Object? data) async {
+    if (data is! String || data.isEmpty) return null;
+
+    final directory = await getApplicationDocumentsDirectory();
+    final imageDirectory =
+        Directory(path.join(directory.path, 'device_images'));
+    if (!await imageDirectory.exists()) {
+      await imageDirectory.create(recursive: true);
+    }
+
+    final imageFile = File(path.join(
+      imageDirectory.path,
+      '${DateTime.now().microsecondsSinceEpoch}.jpg',
+    ));
+    await imageFile.writeAsBytes(base64Decode(data));
+    return imageFile.path;
   }
 }

@@ -24,6 +24,16 @@ class DeviceType {
   DateTime createdAt = DateTime.now();
 }
 
+@Collection(accessor: 'floors')
+class Floor {
+  Id id = Isar.autoIncrement;
+
+  @Index(unique: true, type: IndexType.value)
+  String name = '';
+
+  DateTime createdAt = DateTime.now();
+}
+
 @Collection(accessor: 'devices')
 class Device {
   Id id = Isar.autoIncrement;

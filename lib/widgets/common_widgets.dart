@@ -75,31 +75,53 @@ class StatusChip extends StatelessWidget {
     super.key,
     required this.status,
     this.compact = false,
+    this.showIcon = false,
   });
 
   final String status;
   final bool compact;
+  final bool showIcon;
 
   @override
   Widget build(BuildContext context) {
-    final color = statusColor(status);
+    final brightness = Theme.of(context).brightness;
+    final foreground = statusChipForeground(status, brightness);
+    final background = statusChipBackground(status, brightness);
 
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 8 : 12,
-        vertical: compact ? 2 : 5,
+        horizontal: compact ? 9 : 11,
+        vertical: compact ? 3 : 5,
       ),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: background,
         borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: foreground.withValues(alpha: 0.28)),
       ),
-      child: Text(
-        statusText(context, status),
-        style: TextStyle(
-          color: color,
-          fontSize: compact ? 11 : 12,
-          fontWeight: FontWeight.w600,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showIcon) ...[
+            Icon(
+              statusIcon(status),
+              size: compact ? 13 : 15,
+              color: foreground,
+            ),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              statusText(context, status),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: foreground,
+                fontSize: compact ? 11 : 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -138,6 +160,60 @@ class SectionHeader extends StatelessWidget {
               fontWeight: FontWeight.w700,
               letterSpacing: 0.4,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// صف معلومات: أيقونة + عنوان على البداية والقيمة على النهاية بإحكام.
+class InfoRow extends StatelessWidget {
+  const InfoRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.icon,
+    this.trailing,
+  });
+
+  final String label;
+  final String value;
+  final IconData? icon;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isEmpty = value.trim().isEmpty;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            icon ?? Icons.circle_outlined,
+            size: 18,
+            color: theme.colorScheme.primary,
+          ),
+          const SizedBox(width: 12),
+          Text(
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: trailing ??
+                Text(
+                  isEmpty ? '—' : value,
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
           ),
         ],
       ),

@@ -25,59 +25,36 @@ class _ManageItemsPageState extends State<ManageItemsPage> {
       return DatabaseHelper.instance.getRooms();
     }
 
+    if (widget.table == 'floors') {
+      return DatabaseHelper.instance.getFloors();
+    }
+
     return DatabaseHelper.instance.getDeviceTypes();
   }
 
-  Future<void> _openItemDialog({
-    Map<String, Object?>? item,
-  }) async {
-    final nameController = TextEditingController(
-      text: '${item?['name'] ?? ''}',
-    );
-    final floorController = TextEditingController(
-      text: '${item?['floor'] ?? ''}',
-    );
+  /// يطلب من المستخدم اسم طابق جديد ويضيفه، ثم يعيد الاسم.
+  Future<String?> _promptNewFloor() async {
+    final controller = TextEditingController();
 
-    final isRoom = widget.table == 'rooms';
-
-    final result = await showDialog<bool>(
+    final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: Text(
-            item == null ? tr(context, 'add') : tr(context, 'edit'),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (isRoom) ...[
-                TextField(
-                  controller: floorController,
-                  decoration: InputDecoration(
-                    labelText: tr(context, 'floor'),
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-              TextField(
-                controller: nameController,
-                autofocus: true,
-                decoration: InputDecoration(
-                  labelText: tr(context, 'name'),
-                ),
-              ),
-            ],
+          title: Text(tr(context, 'addFloor')),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: InputDecoration(labelText: tr(context, 'name')),
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
+              onPressed: () => Navigator.pop(dialogContext),
               child: Text(tr(context, 'cancel')),
             ),
             FilledButton(
               onPressed: () {
-                if (nameController.text.trim().isNotEmpty) {
-                  Navigator.pop(dialogContext, true);
-                }
+                final value = controller.text.trim();
+                if (value.isNotEmpty) Navigator.pop(dialogContext, value);
               },
               child: Text(tr(context, 'save')),
             ),
@@ -86,15 +63,149 @@ class _ManageItemsPageState extends State<ManageItemsPage> {
       },
     );
 
+    final trimmed = name?.trim() ?? '';
+    if (trimmed.isEmpty) return null;
+
+    try {
+      await DatabaseHelper.instance.addNamedItem('floors', trimmed);
+    } on DuplicateEntryException {
+      // الطابق موجود مسبقاً، يمكن اختياره مباشرة.
+    } catch (error) {
+      if (mounted) showAppMessage(context, error.toString());
+      return null;
+    }
+
+    return trimmed;
+  }
+
+  Future<void> _openItemDialog({
+    Map<String, Object?>? item,
+  }) async {
+    final nameController = TextEditingController(
+      text: '${item?['name'] ?? ''}',
+    );
+
+    final isRoom = widget.table == 'rooms';
+
+    var floors = isRoom
+        ? await DatabaseHelper.instance.getFloors()
+        : const <Map<String, Object?>>[];
+
+    var selectedFloor = '${item?['floor'] ?? ''}';
+    if (selectedFloor.isEmpty && floors.isNotEmpty) {
+      selectedFloor = '${floors.first['name']}';
+    }
+
+    if (!mounted) {
+      nameController.dispose();
+      return;
+    }
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            return AlertDialog(
+              title: Text(
+                item == null ? tr(context, 'add') : tr(context, 'edit'),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: nameController,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      labelText: tr(context, 'name'),
+                    ),
+                  ),
+                  if (isRoom) ...[
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      initialValue:
+                          selectedFloor.isEmpty ? null : selectedFloor,
+                      decoration: InputDecoration(
+                        labelText: tr(context, 'floor'),
+                      ),
+                      hint: Text(tr(context, 'chooseFloor')),
+                      items: floors
+                          .map(
+                            (floor) => DropdownMenuItem<String>(
+                              value: '${floor['name']}',
+                              child: Text('${floor['name']}'),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        setDialogState(() => selectedFloor = value ?? '');
+                      },
+                    ),
+                    if (floors.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          tr(context, 'noFloors'),
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                        ),
+                      ),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: () async {
+                          final newFloor = await _promptNewFloor();
+                          if (newFloor == null || !mounted) return;
+
+                          final updated =
+                              await DatabaseHelper.instance.getFloors();
+                          if (!mounted) return;
+
+                          setDialogState(() {
+                            floors = updated;
+                            selectedFloor = newFloor;
+                          });
+                        },
+                        icon: const Icon(Icons.add_location_alt_outlined),
+                        label: Text(tr(context, 'addFloor')),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: Text(tr(context, 'cancel')),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    if (nameController.text.trim().isNotEmpty) {
+                      Navigator.pop(dialogContext, true);
+                    }
+                  },
+                  child: Text(tr(context, 'save')),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
     final name = nameController.text.trim();
-    final floor = floorController.text.trim();
 
     Future.delayed(const Duration(milliseconds: 300), () {
       nameController.dispose();
-      floorController.dispose();
     });
 
     if (result != true || name.isEmpty) return;
+
+    final floor = isRoom ? selectedFloor.trim() : '';
 
     try {
       if (item == null) {
@@ -173,7 +284,9 @@ class _ManageItemsPageState extends State<ManageItemsPage> {
                 leading: Icon(
                   widget.table == 'rooms'
                       ? Icons.meeting_room
-                      : getDeviceTypeIcon('${item['name']}'),
+                      : widget.table == 'floors'
+                          ? Icons.layers
+                          : getDeviceTypeIcon('${item['name']}'),
                 ),
                 title: Text(titleText),
                 trailing: PopupMenuButton<String>(
