@@ -113,10 +113,15 @@ IconData getDeviceTypeIcon(String? typeName) {
       name.contains('desktop') ||
       name.contains('مكتبي') ||
       name.contains('pc')) {
-    return Icons.desktop_windows;
+    return Icons.monitor;
   }
   if (name.contains('طابعة') || name.contains('printer')) {
     return Icons.print;
+  }
+  if (name.contains('سكانر') ||
+      name.contains('ماسح') ||
+      name.contains('scanner')) {
+    return Icons.scanner;
   }
   if (name.contains('شاشة') || name.contains('monitor')) {
     return Icons.desktop_mac;

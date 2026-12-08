@@ -6,7 +6,6 @@ import '../core/app_strings.dart';
 import '../core/constants.dart';
 import '../core/database_helper.dart';
 import '../widgets/common_widgets.dart';
-import '../widgets/device_image.dart';
 import 'device_details_page.dart';
 import 'device_form_page.dart';
 
@@ -26,6 +25,9 @@ class _DevicesPageState extends State<DevicesPage> {
   int? _selectedTypeId;
   int? _selectedRoomId;
   String? _selectedStatus;
+
+  /// مفتاح الترتيب الحالي: default / nameAsc / nameDesc / type
+  String _selectedSort = 'default';
 
   bool get _hasActiveFilters =>
       _selectedTypeId != null ||
@@ -61,6 +63,56 @@ class _DevicesPageState extends State<DevicesPage> {
     });
   }
 
+  // ---------------------------------------------------------------------------
+  // Sorting
+  // ---------------------------------------------------------------------------
+
+  String _sortLabel(BuildContext context, String key) {
+    switch (key) {
+      case 'nameAsc':
+        return tr(context, 'sortNameAsc');
+      case 'nameDesc':
+        return tr(context, 'sortNameDesc');
+      case 'type':
+        return tr(context, 'sortType');
+      default:
+        return tr(context, 'sortDefault');
+    }
+  }
+
+  String _deviceSortTitle(Map<String, Object?> device) {
+    final model = '${device['model'] ?? ''}'.trim();
+    if (model.isNotEmpty) return model;
+    return '${device['type_name'] ?? ''}'.trim();
+  }
+
+  /// الترتيب يتم على القائمة المعادة من قاعدة البيانات دون تعديل الاستعلام.
+  List<Map<String, Object?>> _applySort(List<Map<String, Object?>> devices) {
+    if (_selectedSort == 'default') return devices;
+
+    final sorted = List<Map<String, Object?>>.of(devices);
+    sorted.sort((a, b) {
+      switch (_selectedSort) {
+        case 'type':
+          final byType = '${a['type_name'] ?? ''}'
+              .trim()
+              .compareTo('${b['type_name'] ?? ''}'.trim());
+          if (byType != 0) return byType;
+          return _deviceSortTitle(a).compareTo(_deviceSortTitle(b));
+        case 'nameDesc':
+          return _deviceSortTitle(b).compareTo(_deviceSortTitle(a));
+        case 'nameAsc':
+        default:
+          return _deviceSortTitle(a).compareTo(_deviceSortTitle(b));
+      }
+    });
+    return sorted;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Navigation / actions
+  // ---------------------------------------------------------------------------
+
   Future<void> _openDeviceForm({
     Map<String, Object?>? device,
   }) async {
@@ -95,33 +147,50 @@ class _DevicesPageState extends State<DevicesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Scaffold(
-      body: FutureBuilder<List<List<Map<String, Object?>>>>(
-        future: Future.wait([
-          DatabaseHelper.instance.getDeviceTypes(),
-          DatabaseHelper.instance.getRooms(),
-        ]),
-        builder: (context, metadataSnapshot) {
-          if (!metadataSnapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          final types = metadataSnapshot.data![0];
-          final rooms = metadataSnapshot.data![1];
-
-          return Column(
-            children: [
-              _buildSearchBar(context),
-              _buildFilters(context, types, rooms),
-              Expanded(child: _buildList(context)),
+      backgroundColor: Colors.transparent,
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: AlignmentDirectional.topCenter,
+            end: AlignmentDirectional.bottomCenter,
+            colors: [
+              Color.alphaBlend(
+                theme.colorScheme.primary.withValues(alpha: 0.06),
+                theme.scaffoldBackgroundColor,
+              ),
+              theme.scaffoldBackgroundColor,
             ],
-          );
-        },
+            stops: const [0, 0.42],
+          ),
+        ),
+        child: FutureBuilder<List<List<Map<String, Object?>>>>(
+          future: Future.wait([
+            DatabaseHelper.instance.getDeviceTypes(),
+            DatabaseHelper.instance.getRooms(),
+          ]),
+          builder: (context, metadataSnapshot) {
+            if (!metadataSnapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            final types = metadataSnapshot.data![0];
+            final rooms = metadataSnapshot.data![1];
+
+            return Column(
+              children: [
+                _buildSearchBar(context),
+                _buildFilters(context, types, rooms),
+                Expanded(child: _buildList(context)),
+              ],
+            );
+          },
+        ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: _AddDeviceButton(
         onPressed: () => _openDeviceForm(),
-        icon: const Icon(Icons.add),
-        label: Text(tr(context, 'addDevice')),
       ),
     );
   }
@@ -133,17 +202,18 @@ class _DevicesPageState extends State<DevicesPage> {
   Widget _buildSearchBar(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final isLight = theme.brightness == Brightness.light;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 16, 4),
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(999),
           boxShadow: [
             BoxShadow(
-              color: scheme.shadow.withValues(alpha: 0.08),
-              blurRadius: 14,
-              offset: const Offset(0, 5),
+              color: scheme.shadow.withValues(alpha: isLight ? 0.07 : 0.3),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
@@ -151,9 +221,15 @@ class _DevicesPageState extends State<DevicesPage> {
           controller: _searchController,
           onChanged: _onSearchChanged,
           textInputAction: TextInputAction.search,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
           decoration: InputDecoration(
             hintText: tr(context, 'search'),
-            prefixIcon: Icon(Icons.search, color: scheme.onSurfaceVariant),
+            hintStyle: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.85),
+            ),
+            prefixIcon: Icon(Icons.search_rounded, color: scheme.primary),
             suffixIcon: _searchController.text.isEmpty
                 ? null
                 : IconButton(
@@ -163,10 +239,16 @@ class _DevicesPageState extends State<DevicesPage> {
                       _searchController.clear();
                       _refresh();
                     },
-                    icon: const Icon(Icons.close),
+                    icon: Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
+            filled: true,
+            fillColor: isLight ? Colors.white : scheme.surface,
             isDense: true,
-            contentPadding: const EdgeInsets.symmetric(vertical: 14),
+            contentPadding: const EdgeInsets.symmetric(vertical: 16),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(999),
               borderSide: BorderSide.none,
@@ -174,7 +256,9 @@ class _DevicesPageState extends State<DevicesPage> {
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(999),
               borderSide: BorderSide(
-                color: scheme.outlineVariant.withValues(alpha: 0.6),
+                color: scheme.outlineVariant.withValues(
+                  alpha: isLight ? 0.55 : 0.25,
+                ),
               ),
             ),
             focusedBorder: OutlineInputBorder(
@@ -188,7 +272,7 @@ class _DevicesPageState extends State<DevicesPage> {
   }
 
   // ---------------------------------------------------------------------------
-  // Filters
+  // Filters + sort
   // ---------------------------------------------------------------------------
 
   Widget _buildFilters(
@@ -196,123 +280,186 @@ class _DevicesPageState extends State<DevicesPage> {
     List<Map<String, Object?>> types,
     List<Map<String, Object?>> rooms,
   ) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 6),
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.2,
+        child: Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: _SortPill(
+                value: _selectedSort,
+                label:
+                    '${tr(context, 'sortBy')}: ${_sortLabel(context, _selectedSort)}',
+                onSelected: (value) {
+                  setState(() => _selectedSort = value);
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: _FilterPill(
+                label: tr(context, 'filters'),
+                count: _activeFiltersCount,
+                onTap: () => _openFiltersSheet(types, rooms),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openFiltersSheet(
+    List<Map<String, Object?>> types,
+    List<Map<String, Object?>> rooms,
+  ) async {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    final title = _hasActiveFilters
-        ? '${tr(context, 'filters')} ($_activeFiltersCount)'
-        : tr(context, 'filters');
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: Theme(
-          data: theme.copyWith(dividerColor: Colors.transparent),
-          child: ExpansionTile(
-            shape: const Border(),
-            collapsedShape: const Border(),
-            tilePadding: const EdgeInsets.symmetric(horizontal: 14),
-            childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-            leading: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: scheme.primary.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(Icons.tune, size: 20, color: scheme.primary),
-            ),
-            title: Text(
-              title,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            children: [
-              DropdownButtonFormField<int?>(
-                initialValue: _selectedTypeId,
-                decoration: InputDecoration(
-                  labelText: tr(context, 'deviceType'),
-                  prefixIcon: const Icon(Icons.category_outlined),
-                ),
-                items: [
-                  DropdownMenuItem<int?>(
-                    value: null,
-                    child: Text(tr(context, 'all')),
-                  ),
-                  ...types.map(
-                    (type) => DropdownMenuItem<int?>(
-                      value: type['id'] as int,
-                      child: Text('${type['name']}'),
-                    ),
-                  ),
-                ],
-                onChanged: (value) {
-                  setState(() => _selectedTypeId = value);
-                },
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<int?>(
-                initialValue: _selectedRoomId,
-                decoration: InputDecoration(
-                  labelText: tr(context, 'room'),
-                  prefixIcon: const Icon(Icons.meeting_room_outlined),
-                ),
-                items: [
-                  DropdownMenuItem<int?>(
-                    value: null,
-                    child: Text(tr(context, 'all')),
-                  ),
-                  ...rooms.map(
-                    (room) => DropdownMenuItem<int?>(
-                      value: room['id'] as int,
-                      child: Text('${room['name']}'),
-                    ),
-                  ),
-                ],
-                onChanged: (value) {
-                  setState(() => _selectedRoomId = value);
-                },
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String?>(
-                initialValue: _selectedStatus,
-                decoration: InputDecoration(
-                  labelText: tr(context, 'status'),
-                  prefixIcon: const Icon(Icons.flag_outlined),
-                ),
-                items: [
-                  DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text(tr(context, 'all')),
-                  ),
-                  ...deviceStatuses.map(
-                    (status) => DropdownMenuItem<String?>(
-                      value: status,
-                      child: Text(statusText(context, status)),
-                    ),
-                  ),
-                ],
-                onChanged: (value) {
-                  setState(() => _selectedStatus = value);
-                },
-              ),
-              if (_hasActiveFilters) ...[
-                const SizedBox(height: 8),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: _clearFilters,
-                    icon: const Icon(Icons.restart_alt),
-                    label: Text(tr(context, 'clearFilters')),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: scheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            void update(VoidCallback change) {
+              if (!mounted) return;
+              setState(change);
+              setSheetState(() {});
+            }
+
+            return Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                16,
+                0,
+                16,
+                16 + MediaQuery.paddingOf(context).bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.tune_rounded, size: 20, color: scheme.primary),
+                      const SizedBox(width: 8),
+                      Text(
+                        tr(context, 'filters'),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<int?>(
+                    key: ValueKey<String>('filter-type-$_selectedTypeId'),
+                    initialValue: _selectedTypeId,
+                    decoration: InputDecoration(
+                      labelText: tr(context, 'deviceType'),
+                      prefixIcon: const Icon(Icons.category_outlined),
+                    ),
+                    items: [
+                      DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text(tr(context, 'all')),
+                      ),
+                      ...types.map(
+                        (type) => DropdownMenuItem<int?>(
+                          value: type['id'] as int,
+                          child: Text('${type['name']}'),
+                        ),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      update(() => _selectedTypeId = value);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<int?>(
+                    key: ValueKey<String>('filter-room-$_selectedRoomId'),
+                    initialValue: _selectedRoomId,
+                    decoration: InputDecoration(
+                      labelText: tr(context, 'room'),
+                      prefixIcon: const Icon(Icons.meeting_room_outlined),
+                    ),
+                    items: [
+                      DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text(tr(context, 'all')),
+                      ),
+                      ...rooms.map(
+                        (room) => DropdownMenuItem<int?>(
+                          value: room['id'] as int,
+                          child: Text('${room['name']}'),
+                        ),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      update(() => _selectedRoomId = value);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String?>(
+                    key: ValueKey<String>('filter-status-$_selectedStatus'),
+                    initialValue: _selectedStatus,
+                    decoration: InputDecoration(
+                      labelText: tr(context, 'status'),
+                      prefixIcon: const Icon(Icons.flag_outlined),
+                    ),
+                    items: [
+                      DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text(tr(context, 'all')),
+                      ),
+                      ...deviceStatuses.map(
+                        (status) => DropdownMenuItem<String?>(
+                          value: status,
+                          child: Text(statusText(context, status)),
+                        ),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      update(() => _selectedStatus = value);
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      if (_hasActiveFilters)
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              update(_clearFilters);
+                            },
+                            icon:
+                                const Icon(Icons.restart_alt_rounded, size: 18),
+                            label: Text(tr(context, 'clearFilters')),
+                          ),
+                        ),
+                      if (_hasActiveFilters) const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () => Navigator.pop(sheetContext),
+                          child: Text(tr(context, 'done')),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -333,7 +480,7 @@ class _DevicesPageState extends State<DevicesPage> {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final devices = devicesSnapshot.data!;
+        final devices = _applySort(devicesSnapshot.data!);
 
         if (devices.isEmpty) {
           return _buildEmptyState(context);
@@ -342,7 +489,8 @@ class _DevicesPageState extends State<DevicesPage> {
         return RefreshIndicator(
           onRefresh: () async => _refresh(),
           child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 16, 132),
+            physics: const AlwaysScrollableScrollPhysics(),
             itemCount: devices.length,
             itemBuilder: (context, index) {
               final device = devices[index];
@@ -362,34 +510,408 @@ class _DevicesPageState extends State<DevicesPage> {
 
   Widget _buildEmptyState(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.devices_other,
-              size: 56,
-              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(32, 48, 32, 32),
+      children: [
+        Center(
+          child: Container(
+            width: 92,
+            height: 92,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.08),
+              shape: BoxShape.circle,
             ),
-            const SizedBox(height: 12),
-            Text(
-              tr(context, 'noDevices'),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            child: Icon(
+              Icons.devices_other_rounded,
+              size: 42,
+              color: scheme.primary.withValues(alpha: 0.85),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          tr(context, 'noDevices'),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: scheme.onSurface,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        if (_hasActiveFilters) ...[
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton.icon(
+              onPressed: _clearFilters,
+              icon: const Icon(Icons.restart_alt_rounded, size: 18),
+              label: Text(tr(context, 'clearFilters')),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// شارة التصفية: تفتح لوحة الفلاتر السفلية.
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    required this.label,
+    required this.count,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final radius = BorderRadius.circular(18);
+    final isActive = count > 0;
+
+    return SizedBox(
+      height: 50,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.primary.withValues(alpha: isActive ? 0.14 : 0.08),
+          borderRadius: radius,
+          border: Border.all(
+            color: scheme.primary.withValues(alpha: isActive ? 0.4 : 0.16),
+          ),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: radius,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(10, 0, 10, 0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.tune_rounded, size: 18, color: scheme.primary),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  if (isActive) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '$count',
+                        style: TextStyle(
+                          color: scheme.onPrimary,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// بطاقة جهاز واحدة بتصميم موحّد: الصورة، الاسم، النوع، الموقع، الحالة والخيارات.
+/// شارة الترتيب: قائمة منسدلة لاختيار ترتيب الأجهزة.
+class _SortPill extends StatelessWidget {
+  const _SortPill({
+    required this.value,
+    required this.label,
+    required this.onSelected,
+  });
+
+  final String value;
+  final String label;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isLight = theme.brightness == Brightness.light;
+
+    return SizedBox(
+      height: 50,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: isLight ? Colors.white : scheme.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(
+              alpha: isLight ? 0.55 : 0.25,
+            ),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: scheme.shadow.withValues(alpha: isLight ? 0.05 : 0.24),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: PopupMenuButton<String>(
+          tooltip: tr(context, 'sortBy'),
+          initialValue: value,
+          onSelected: onSelected,
+          color: scheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          itemBuilder: (_) => [
+            for (final key in const ['default', 'nameAsc', 'nameDesc', 'type'])
+              PopupMenuItem<String>(
+                value: key,
+                child: Row(
+                  children: [
+                    Icon(
+                      key == value
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
+                      size: 18,
+                      color: key == value
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        _sortText(context, key),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight:
+                              key == value ? FontWeight.w800 : FontWeight.w500,
+                          color:
+                              key == value ? scheme.primary : scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(10, 0, 6, 0),
+            child: Row(
+              children: [
+                Icon(Icons.swap_vert_rounded, size: 18, color: scheme.primary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 18,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _sortText(BuildContext context, String key) {
+    switch (key) {
+      case 'nameAsc':
+        return tr(context, 'sortNameAsc');
+      case 'nameDesc':
+        return tr(context, 'sortNameDesc');
+      case 'type':
+        return tr(context, 'sortType');
+      default:
+        return tr(context, 'sortDefault');
+    }
+  }
+}
+
+/// زر «إضافة جهاز» العائم بتدرج أخضر وظل ملوّن.
+class _AddDeviceButton extends StatelessWidget {
+  const _AddDeviceButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final radius = BorderRadius.circular(999);
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [
+            Color.lerp(scheme.primary, Colors.white, 0.12)!,
+            scheme.primary,
+            Color.lerp(scheme.primary, Colors.black, 0.2)!,
+          ],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: scheme.primary.withValues(alpha: 0.36),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: radius,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(18, 14, 16, 14),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.add_rounded, size: 22, color: scheme.onPrimary),
+                const SizedBox(width: 8),
+                Text(
+                  tr(context, 'addDevice'),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: scheme.onPrimary,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// شارة «جديد» المزدوجة (جديد + NEW).
+class _NewBadge extends StatelessWidget {
+  const _NewBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final foreground = statusChipForeground('new', brightness);
+    final background = statusChipBackground('new', brightness);
+
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 2, 3, 2),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: foreground.withValues(alpha: 0.24)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            trStatus(context, 'جديد', 'New'),
+            style: TextStyle(
+              color: foreground,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(width: 5),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+            decoration: BoxDecoration(
+              color: foreground.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              'NEW',
+              style: TextStyle(
+                color: foreground,
+                fontSize: 8.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.3,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// مربع أيقونة نوع الجهاز (Vector فقط، دون أي صور).
+class _TypeIconBox extends StatelessWidget {
+  const _TypeIconBox({required this.typeName});
+
+  final String? typeName;
+
+  static const double _size = 54;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final base = scheme.primary;
+
+    return Container(
+      width: _size,
+      height: _size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: base.withValues(alpha: 0.16)),
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [
+            base.withValues(alpha: 0.16),
+            base.withValues(alpha: 0.06),
+          ],
+        ),
+      ),
+      child: Icon(
+        getDeviceTypeIcon(typeName),
+        size: _size * 0.48,
+        color: Color.lerp(base, Colors.black, 0.12),
+      ),
+    );
+  }
+}
+
+/// بطاقة جهاز: أيقونة النوع + الاسم والنوع والموقع والشارات + قائمة الخيارات.
 class _DeviceCard extends StatelessWidget {
   const _DeviceCard({
     required this.device,
@@ -407,13 +929,14 @@ class _DeviceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final isLight = theme.brightness == Brightness.light;
 
     final model = '${device['model'] ?? ''}'.trim();
     final typeName = '${device['type_name'] ?? ''}'.trim();
     final roomName = '${device['room_name'] ?? ''}'.trim();
     final serial = '${device['serial_number'] ?? ''}'.trim();
-    final status = '${device['status'] ?? ''}';
-    final imagePath = device['image_path'] as String?;
+    final rawStatus = '${device['status'] ?? ''}'.trim();
+    final status = rawStatus.isEmpty ? '' : normalizeStatus(rawStatus);
 
     final title =
         model.isNotEmpty ? model : (typeName.isNotEmpty ? typeName : '—');
@@ -424,141 +947,162 @@ class _DeviceCard extends StatelessWidget {
     ];
     final meta = metaParts.isEmpty ? '—' : metaParts.join(' • ');
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 6, 10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              DeviceImage(
-                imagePath: imagePath,
-                typeName: typeName,
-                size: 52,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // السطر الأول: اسم الجهاز وشارة الحالة على نفس المستوى.
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Flexible(
-                          child: Text(
+    final radius = BorderRadius.circular(22);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: isLight ? Colors.white : scheme.surface,
+        borderRadius: radius,
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(
+            alpha: isLight ? 0.5 : 0.22,
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isLight ? 0.06 : 0.32),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 4, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // الجهة اليمنى: أيقونة نوع الجهاز.
+                _TypeIconBox(typeName: typeName),
+                const SizedBox(width: 12),
+                // المنتصف: النصوص والشارات.
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
                             title,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.onSurface,
-                              height: 1.2,
-                            ),
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: scheme.onSurface,
+                              height: 1.25,
+                            ),
                           ),
-                        ),
-                        if (status.isNotEmpty) ...[
-                          const SizedBox(width: 8),
-                          StatusChip(
-                            status: status,
-                            compact: true,
-                            showIcon: true,
-                          ),
+                          if (status == 'new')
+                            const _NewBadge()
+                          else if (status.isNotEmpty && status != 'clean')
+                            StatusChip(
+                              status: status,
+                              compact: true,
+                              showIcon: true,
+                            ),
                         ],
-                      ],
-                    ),
-                    // السطر الثاني: نوع الجهاز أسفل الاسم مباشرة.
-                    if (typeName.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 1),
-                        child: Text(
+                      ),
+                      if (typeName.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
                           typeName,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.primary,
-                            fontWeight: FontWeight.w600,
-                            height: 1.2,
-                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    const SizedBox(height: 6),
-                    // السطر الثالث: الموقع.
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.place_outlined,
-                          size: 14,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            meta,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                              height: 1.2,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
+                            height: 1.3,
                           ),
                         ),
                       ],
+                      const SizedBox(height: 7),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.location_on_outlined,
+                            size: 14,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              meta,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 12,
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                // الجهة اليسرى: قائمة الخيارات.
+                PopupMenuButton<String>(
+                  tooltip: '',
+                  iconSize: 20,
+                  padding: EdgeInsets.zero,
+                  splashRadius: 20,
+                  onSelected: (value) {
+                    if (value == 'edit') onEdit();
+                    if (value == 'delete') onDelete();
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.edit_outlined, size: 18),
+                          const SizedBox(width: 10),
+                          Text(tr(context, 'edit')),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.delete_outline,
+                            size: 18,
+                            color: scheme.error,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            tr(context, 'delete'),
+                            style: TextStyle(color: scheme.error),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
-                ),
-              ),
-              PopupMenuButton<String>(
-                tooltip: '',
-                iconSize: 20,
-                onSelected: (value) {
-                  if (value == 'edit') onEdit();
-                  if (value == 'delete') onDelete();
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'edit',
-                    child: Row(
-                      children: [
-                        const Icon(Icons.edit_outlined, size: 18),
-                        const SizedBox(width: 10),
-                        Text(tr(context, 'edit')),
-                      ],
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Icon(
+                      Icons.more_vert_rounded,
+                      size: 20,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.delete_outline,
-                          size: 18,
-                          color: scheme.error,
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          tr(context, 'delete'),
-                          style: TextStyle(color: scheme.error),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Icon(
-                    Icons.more_vert,
-                    size: 20,
-                    color: scheme.onSurfaceVariant,
-                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
