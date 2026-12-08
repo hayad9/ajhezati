@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/app_strings.dart';
@@ -18,6 +20,9 @@ class DevicesPage extends StatefulWidget {
 class _DevicesPageState extends State<DevicesPage> {
   final TextEditingController _searchController = TextEditingController();
 
+  // تأخير تنفيذ البحث حتى يتوقف المستخدم عن الكتابة، لتقليل استعلامات قاعدة البيانات.
+  Timer? _searchDebounce;
+
   int? _selectedTypeId;
   int? _selectedRoomId;
   String? _selectedStatus;
@@ -34,12 +39,18 @@ class _DevicesPageState extends State<DevicesPage> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
   void _refresh() {
     if (mounted) setState(() {});
+  }
+
+  void _onSearchChanged(String _) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 300), _refresh);
   }
 
   void _clearFilters() {
@@ -138,7 +149,7 @@ class _DevicesPageState extends State<DevicesPage> {
         ),
         child: TextField(
           controller: _searchController,
-          onChanged: (_) => _refresh(),
+          onChanged: _onSearchChanged,
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
             hintText: tr(context, 'search'),
@@ -148,6 +159,7 @@ class _DevicesPageState extends State<DevicesPage> {
                 : IconButton(
                     tooltip: tr(context, 'clearFilters'),
                     onPressed: () {
+                      _searchDebounce?.cancel();
                       _searchController.clear();
                       _refresh();
                     },

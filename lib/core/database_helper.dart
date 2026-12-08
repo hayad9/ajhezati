@@ -466,6 +466,8 @@ class DatabaseHelper {
     final isar = await database;
     final now = DateTime.now();
 
+    String? previousImagePath;
+
     final device = Device()
       ..typeId = (values['type_id'] as int?) ?? 0
       ..roomId = (values['room_id'] as int?) ?? 0
@@ -486,9 +488,18 @@ class DatabaseHelper {
       device.id = id;
       final existing = await isar.devices.get(id);
       device.createdAt = existing?.createdAt ?? now;
+      previousImagePath = existing?.imagePath;
     }
 
     await isar.writeTxn(() => isar.devices.put(device));
+
+    // حذف الصورة القديمة إن استُبدلت ولم تعد مستخدمة في أي جهاز أو سجل.
+    if (previousImagePath != null &&
+        previousImagePath.isNotEmpty &&
+        previousImagePath != device.imagePath) {
+      await _deleteImageIfUnused(previousImagePath);
+    }
+
     return device.id;
   }
 
@@ -579,11 +590,14 @@ class DatabaseHelper {
       ..imagePath = recordImage
       ..createdAt = now;
 
+    String? previousDeviceImage;
+
     await isar.writeTxn(() async {
       await isar.inventoryRecords.put(record);
 
       final device = await isar.devices.get(deviceId);
       if (device != null) {
+        previousDeviceImage = device.imagePath;
         device
           ..typeId = values['type_id'] as int? ?? device.typeId
           ..roomId = values['room_id'] as int? ?? device.roomId
@@ -604,6 +618,16 @@ class DatabaseHelper {
       }
     });
 
+    // حذف صورة الجهاز السابقة إن استُبدلت ولم تعد مستخدمة في أي سجل.
+    final replacedImage = previousDeviceImage;
+    if (recordImage != null &&
+        recordImage.isNotEmpty &&
+        replacedImage != null &&
+        replacedImage.isNotEmpty &&
+        replacedImage != recordImage) {
+      await _deleteImageIfUnused(replacedImage);
+    }
+
     return record.id;
   }
 
@@ -616,17 +640,8 @@ class DatabaseHelper {
     await isar.writeTxn(() => isar.inventoryRecords.delete(id));
 
     final imagePath = record.imagePath;
-    if (imagePath == null || imagePath.isEmpty) return;
-
-    final usedByDevice =
-        await isar.devices.filter().imagePathEqualTo(imagePath).count();
-    final usedByRecord = await isar.inventoryRecords
-        .filter()
-        .imagePathEqualTo(imagePath)
-        .count();
-
-    if (usedByDevice == 0 && usedByRecord == 0) {
-      await _deleteImage(imagePath);
+    if (imagePath != null && imagePath.isNotEmpty) {
+      await _deleteImageIfUnused(imagePath);
     }
   }
 
@@ -922,6 +937,23 @@ class DatabaseHelper {
         .whereType<Map>()
         .map((item) => item.cast<String, dynamic>())
         .toList();
+  }
+
+  /// يحذف ملف الصورة إن لم يعد مستخدماً في أي جهاز أو سجل جرد.
+  Future<void> _deleteImageIfUnused(String imagePath) async {
+    if (imagePath.isEmpty) return;
+
+    final isar = await database;
+    final usedByDevice =
+        await isar.devices.filter().imagePathEqualTo(imagePath).count();
+    final usedByRecord = await isar.inventoryRecords
+        .filter()
+        .imagePathEqualTo(imagePath)
+        .count();
+
+    if (usedByDevice == 0 && usedByRecord == 0) {
+      await _deleteImage(imagePath);
+    }
   }
 
   Future<void> _deleteImage(String? imagePath) async {
