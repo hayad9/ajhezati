@@ -96,7 +96,7 @@ class DatabaseHelper {
           ..name = 'لابتوب / Laptop'
           ..createdAt = now,
         DeviceType()
-          ..name = 'كمبيوتر مكتبي / Desktop'
+          ..name = 'دسكتوب / Desktop'
           ..createdAt = now,
         DeviceType()
           ..name = 'طابعة / Printer'
@@ -377,6 +377,62 @@ class DatabaseHelper {
     return filtered
         .map((device) => _deviceMap(device, types: types, rooms: rooms))
         .toList();
+  }
+
+  /// يقترح موديلات الأجهزة المحفوظة سابقاً لنوع جهاز معيّن ([typeId]).
+  ///
+  /// يتعلّم التطبيق من مجموعة `devices` مباشرة دون أي مجموعة بيانات جديدة:
+  /// - يحذف التكرار مع تجاهل حالة الأحرف والمسافات الزائدة.
+  /// - يرتّب النتائج حسب الأكثر استخداماً ثم الأحدث استخداماً.
+  /// - [query] اختيارية لتصفية الاقتراحات ببحث جزئي (وليس بداية الكلمة فقط).
+  Future<List<String>> getModelSuggestions({
+    required int typeId,
+    String query = '',
+    int limit = 8,
+  }) async {
+    final isar = await database;
+
+    final devices = await isar.devices.where().typeIdEqualTo(typeId).findAll();
+
+    // key = الموديل بعد التطبيع، value = الاستخدام المجمّع.
+    final usage = <String, _ModelUsage>{};
+
+    for (final device in devices) {
+      final display = _normalizeModelText(device.model);
+      if (display.isEmpty) continue;
+
+      final entry = usage[display];
+      if (entry == null) {
+        usage[display] = _ModelUsage(
+          display: device.model.trim().replaceAll(RegExp(r'\s+'), ' '),
+          count: 1,
+          lastUsed: device.updatedAt,
+        );
+      } else {
+        entry.count += 1;
+        if (device.updatedAt.isAfter(entry.lastUsed)) {
+          entry.lastUsed = device.updatedAt;
+          entry.display = device.model.trim().replaceAll(RegExp(r'\s+'), ' ');
+        }
+      }
+    }
+
+    final normalizedQuery = _normalizeModelText(query);
+
+    final matches = usage.values
+        .where(
+          (entry) =>
+              normalizedQuery.isEmpty ||
+              entry.display.toLowerCase().contains(normalizedQuery),
+        )
+        .toList()
+      ..sort((a, b) {
+        final byCount = b.count.compareTo(a.count);
+        if (byCount != 0) return byCount;
+        return b.lastUsed.compareTo(a.lastUsed);
+      });
+
+    return matches.take(limit).map((entry) => entry.display).toList();
   }
 
   /// Aggregates the devices matching [search], [typeId], [roomId] and [status]
@@ -995,4 +1051,21 @@ class DatabaseHelper {
     await imageFile.writeAsBytes(base64Decode(data));
     return imageFile.path;
   }
+}
+
+/// تطبيع نص الموديل: تجاهل حالة الأحرف والمسافات الزائدة.
+String _normalizeModelText(String value) =>
+    value.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
+/// استخدام موديل واحد عند تجميع اقتراحات الموديلات.
+class _ModelUsage {
+  _ModelUsage({
+    required this.display,
+    required this.count,
+    required this.lastUsed,
+  });
+
+  String display;
+  int count;
+  DateTime lastUsed;
 }

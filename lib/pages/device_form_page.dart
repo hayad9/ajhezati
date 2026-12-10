@@ -30,6 +30,23 @@ class _DeviceFormPageState extends State<DeviceFormPage> {
   final TextEditingController _accessoriesController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
 
+  final FocusNode _modelFocusNode = FocusNode();
+
+  /// يُحمّل مرة واحدة لكل صفحة حتى لا تتكرر استعلامات الأنواع والغرف.
+  late final Future<List<List<Map<String, Object?>>>> _metadataFuture;
+
+  /// موديلات محفوظة سابقاً لنوع الجهاز المحدد (تُحمَّل مرة واحدة لكل نوع).
+  List<String> _modelSuggestions = const <String>[];
+
+  /// النوع الذي بدأ تحميل اقتراحاته (لتجنّب تكرار الاستعلام).
+  int? _suggestionsTypeId;
+
+  /// يُخفى صندوق الاقتراحات بعد اختيار موديل حتى يبدأ المستخدم بالكتابة مجدداً.
+  bool _modelSuggestionsHidden = false;
+
+  /// حماية من نتائج استعلامات قديمة عند تغيير نوع الجهاز بسرعة.
+  int _suggestionsRequestId = 0;
+
   int? _typeId;
   int? _roomId;
   String _status = deviceStatuses.first;
@@ -39,6 +56,13 @@ class _DeviceFormPageState extends State<DeviceFormPage> {
   @override
   void initState() {
     super.initState();
+
+    _metadataFuture = Future.wait([
+      DatabaseHelper.instance.getDeviceTypes(),
+      DatabaseHelper.instance.getRooms(),
+    ]);
+
+    _modelFocusNode.addListener(_onModelFocusChanged);
 
     final device = widget.device;
 
@@ -57,8 +81,19 @@ class _DeviceFormPageState extends State<DeviceFormPage> {
     }
   }
 
+  void _onModelFocusChanged() {
+    if (!mounted) return;
+
+    // تُعرض الاقتراحات عند التركيز، وتُخفى فور فقدانه.
+    setState(() {
+      if (_modelFocusNode.hasFocus) _modelSuggestionsHidden = false;
+    });
+  }
+
   @override
   void dispose() {
+    _modelFocusNode.removeListener(_onModelFocusChanged);
+    _modelFocusNode.dispose();
     _modelController.dispose();
     _serialController.dispose();
     _userController.dispose();
@@ -66,6 +101,67 @@ class _DeviceFormPageState extends State<DeviceFormPage> {
     _accessoriesController.dispose();
     _notesController.dispose();
     super.dispose();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Smart Device Autocomplete
+  // ---------------------------------------------------------------------------
+
+  /// يجلب موديلات النوع المحدد مرة واحدة فقط، ثم تُصفّى محلياً أثناء الكتابة.
+  Future<void> _loadModelSuggestions(int typeId) async {
+    final requestId = ++_suggestionsRequestId;
+
+    final suggestions =
+        await DatabaseHelper.instance.getModelSuggestions(typeId: typeId);
+
+    if (!mounted || requestId != _suggestionsRequestId) return;
+
+    setState(() => _modelSuggestions = suggestions);
+  }
+
+  List<String> get _visibleModelSuggestions {
+    if (_modelSuggestions.isEmpty || _modelSuggestionsHidden) {
+      return const <String>[];
+    }
+
+    if (!_modelFocusNode.hasFocus) return const <String>[];
+
+    final query = _normalizeModelText(_modelController.text);
+    final matches = query.isEmpty
+        ? _modelSuggestions
+        : _modelSuggestions
+            .where((model) => _normalizeModelText(model).contains(query))
+            .toList();
+
+    return matches.take(6).toList();
+  }
+
+  void _applyModelSuggestion(String model) {
+    _modelController.value = TextEditingValue(
+      text: model,
+      selection: TextSelection.collapsed(offset: model.length),
+    );
+
+    setState(() => _modelSuggestionsHidden = true);
+  }
+
+  Widget _buildModelSuggestions(BuildContext context) {
+    final suggestions = _visibleModelSuggestions;
+
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      alignment: AlignmentDirectional.topStart,
+      child: suggestions.isEmpty
+          ? const SizedBox(width: double.infinity)
+          : TextFieldTapRegion(
+              child: _ModelSuggestionsCard(
+                suggestions: suggestions,
+                query: _modelController.text,
+                onSelected: _applyModelSuggestion,
+              ),
+            ),
+    );
   }
 
   Future<void> _selectImage() async {
@@ -160,10 +256,7 @@ class _DeviceFormPageState extends State<DeviceFormPage> {
   Widget build(BuildContext context) {
     _status = normalizeStatus(_status);
     return FutureBuilder<List<List<Map<String, Object?>>>>(
-      future: Future.wait([
-        DatabaseHelper.instance.getDeviceTypes(),
-        DatabaseHelper.instance.getRooms(),
-      ]),
+      future: _metadataFuture,
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
           return const Scaffold(
@@ -180,6 +273,14 @@ class _DeviceFormPageState extends State<DeviceFormPage> {
 
         if (_roomId == null && rooms.isNotEmpty) {
           _roomId = rooms.first['id'] as int;
+        }
+
+        // تحميل اقتراحات الموديلات مرة واحدة لكل نوع جهاز (بدون تكرار).
+        if (_typeId != null && _suggestionsTypeId != _typeId) {
+          _suggestionsTypeId = _typeId;
+          _modelSuggestions = const <String>[];
+          _modelSuggestionsHidden = false;
+          _loadModelSuggestions(_typeId!);
         }
 
         return Scaffold(
@@ -237,11 +338,18 @@ class _DeviceFormPageState extends State<DeviceFormPage> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _modelController,
+                  focusNode: _modelFocusNode,
                   validator: _requiredText,
+                  textInputAction: TextInputAction.next,
+                  onChanged: (_) {
+                    if (_modelSuggestions.isEmpty) return;
+                    setState(() => _modelSuggestionsHidden = false);
+                  },
                   decoration: InputDecoration(
                     labelText: tr(context, 'model'),
                   ),
                 ),
+                _buildModelSuggestions(context),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _serialController,
@@ -340,6 +448,144 @@ class _DeviceFormPageState extends State<DeviceFormPage> {
           ),
         );
       },
+    );
+  }
+}
+
+/// تطبيع نص الموديل للمقارنة: تجاهل حالة الأحرف والمسافات الزائدة.
+String _normalizeModelText(String value) =>
+    value.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
+/// صندوق اقتراحات الموديلات المحفوظة سابقاً (Smart Device Autocomplete).
+class _ModelSuggestionsCard extends StatelessWidget {
+  const _ModelSuggestionsCard({
+    required this.suggestions,
+    required this.query,
+    required this.onSelected,
+  });
+
+  final List<String> suggestions;
+  final String query;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isLight = theme.brightness == Brightness.light;
+    final radius = BorderRadius.circular(16);
+
+    return Container(
+      margin: const EdgeInsetsDirectional.only(top: 6),
+      decoration: BoxDecoration(
+        color: isLight ? Colors.white : scheme.surface,
+        borderRadius: radius,
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: isLight ? 0.6 : 0.3),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isLight ? 0.08 : 0.34),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var index = 0; index < suggestions.length; index++) ...[
+                if (index > 0)
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: scheme.outlineVariant.withValues(alpha: 0.35),
+                  ),
+                InkWell(
+                  onTap: () => onSelected(suggestions[index]),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      12,
+                      11,
+                      12,
+                      11,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.history_rounded,
+                          size: 18,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _highlightedModelText(
+                            context,
+                            suggestions[index],
+                            query,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// تمييز الجزء المطابق من النص المكتوب داخل الموديل المقترح.
+  Widget _highlightedModelText(
+    BuildContext context,
+    String model,
+    String query,
+  ) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    final base = theme.textTheme.bodyMedium?.copyWith(
+          color: scheme.onSurface,
+          fontWeight: FontWeight.w600,
+        ) ??
+        TextStyle(color: scheme.onSurface);
+
+    final needle = query.trim();
+    final matchIndex =
+        needle.isEmpty ? -1 : model.toLowerCase().indexOf(needle.toLowerCase());
+
+    if (matchIndex < 0) {
+      return Text(
+        model,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: base,
+      );
+    }
+
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: model.substring(0, matchIndex)),
+          TextSpan(
+            text: model.substring(matchIndex, matchIndex + needle.length),
+            style: TextStyle(
+              color: scheme.primary,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          TextSpan(text: model.substring(matchIndex + needle.length)),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: base,
     );
   }
 }

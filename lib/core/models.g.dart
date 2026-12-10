@@ -9,6 +9,741 @@ part of 'models.dart';
 // coverage:ignore-file
 // ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types, experimental_member_use
 
+extension GetDepartmentCollection on Isar {
+  IsarCollection<Department> get departments => this.collection();
+}
+
+const DepartmentSchema = CollectionSchema(
+  name: r'Department',
+  id: -2990471549981954131,
+  properties: {
+    r'createdAt': PropertySchema(
+      id: 0,
+      name: r'createdAt',
+      type: IsarType.dateTime,
+    ),
+    r'name': PropertySchema(
+      id: 1,
+      name: r'name',
+      type: IsarType.string,
+    )
+  },
+  estimateSize: _departmentEstimateSize,
+  serialize: _departmentSerialize,
+  deserialize: _departmentDeserialize,
+  deserializeProp: _departmentDeserializeProp,
+  idName: r'id',
+  indexes: {
+    r'name': IndexSchema(
+      id: 879695947855722453,
+      name: r'name',
+      unique: true,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'name',
+          type: IndexType.value,
+          caseSensitive: true,
+        )
+      ],
+    )
+  },
+  links: {},
+  embeddedSchemas: {},
+  getId: _departmentGetId,
+  getLinks: _departmentGetLinks,
+  attach: _departmentAttach,
+  version: '3.4.1',
+);
+
+int _departmentEstimateSize(
+  Department object,
+  List<int> offsets,
+  Map<Type, List<int>> allOffsets,
+) {
+  var bytesCount = offsets.last;
+  bytesCount += 3 + object.name.length * 3;
+  return bytesCount;
+}
+
+void _departmentSerialize(
+  Department object,
+  IsarWriter writer,
+  List<int> offsets,
+  Map<Type, List<int>> allOffsets,
+) {
+  writer.writeDateTime(offsets[0], object.createdAt);
+  writer.writeString(offsets[1], object.name);
+}
+
+Department _departmentDeserialize(
+  Id id,
+  IsarReader reader,
+  List<int> offsets,
+  Map<Type, List<int>> allOffsets,
+) {
+  final object = Department();
+  object.createdAt = reader.readDateTime(offsets[0]);
+  object.id = id;
+  object.name = reader.readString(offsets[1]);
+  return object;
+}
+
+P _departmentDeserializeProp<P>(
+  IsarReader reader,
+  int propertyId,
+  int offset,
+  Map<Type, List<int>> allOffsets,
+) {
+  switch (propertyId) {
+    case 0:
+      return (reader.readDateTime(offset)) as P;
+    case 1:
+      return (reader.readString(offset)) as P;
+    default:
+      throw IsarError('Unknown property with id $propertyId');
+  }
+}
+
+Id _departmentGetId(Department object) {
+  return object.id;
+}
+
+List<IsarLinkBase<dynamic>> _departmentGetLinks(Department object) {
+  return [];
+}
+
+void _departmentAttach(IsarCollection<dynamic> col, Id id, Department object) {
+  object.id = id;
+}
+
+extension DepartmentByIndex on IsarCollection<Department> {
+  Future<Department?> getByName(String name) {
+    return getByIndex(r'name', [name]);
+  }
+
+  Department? getByNameSync(String name) {
+    return getByIndexSync(r'name', [name]);
+  }
+
+  Future<bool> deleteByName(String name) {
+    return deleteByIndex(r'name', [name]);
+  }
+
+  bool deleteByNameSync(String name) {
+    return deleteByIndexSync(r'name', [name]);
+  }
+
+  Future<List<Department?>> getAllByName(List<String> nameValues) {
+    final values = nameValues.map((e) => [e]).toList();
+    return getAllByIndex(r'name', values);
+  }
+
+  List<Department?> getAllByNameSync(List<String> nameValues) {
+    final values = nameValues.map((e) => [e]).toList();
+    return getAllByIndexSync(r'name', values);
+  }
+
+  Future<int> deleteAllByName(List<String> nameValues) {
+    final values = nameValues.map((e) => [e]).toList();
+    return deleteAllByIndex(r'name', values);
+  }
+
+  int deleteAllByNameSync(List<String> nameValues) {
+    final values = nameValues.map((e) => [e]).toList();
+    return deleteAllByIndexSync(r'name', values);
+  }
+
+  Future<Id> putByName(Department object) {
+    return putByIndex(r'name', object);
+  }
+
+  Id putByNameSync(Department object, {bool saveLinks = true}) {
+    return putByIndexSync(r'name', object, saveLinks: saveLinks);
+  }
+
+  Future<List<Id>> putAllByName(List<Department> objects) {
+    return putAllByIndex(r'name', objects);
+  }
+
+  List<Id> putAllByNameSync(List<Department> objects, {bool saveLinks = true}) {
+    return putAllByIndexSync(r'name', objects, saveLinks: saveLinks);
+  }
+}
+
+extension DepartmentQueryWhereSort
+    on QueryBuilder<Department, Department, QWhere> {
+  QueryBuilder<Department, Department, QAfterWhere> anyId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(const IdWhereClause.any());
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterWhere> anyName() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        const IndexWhereClause.any(indexName: r'name'),
+      );
+    });
+  }
+}
+
+extension DepartmentQueryWhere
+    on QueryBuilder<Department, Department, QWhereClause> {
+  QueryBuilder<Department, Department, QAfterWhereClause> idEqualTo(Id id) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IdWhereClause.between(
+        lower: id,
+        upper: id,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterWhereClause> idNotEqualTo(Id id) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IdWhereClause.lessThan(upper: id, includeUpper: false),
+            )
+            .addWhereClause(
+              IdWhereClause.greaterThan(lower: id, includeLower: false),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IdWhereClause.greaterThan(lower: id, includeLower: false),
+            )
+            .addWhereClause(
+              IdWhereClause.lessThan(upper: id, includeUpper: false),
+            );
+      }
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterWhereClause> idGreaterThan(Id id,
+      {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IdWhereClause.greaterThan(lower: id, includeLower: include),
+      );
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterWhereClause> idLessThan(Id id,
+      {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IdWhereClause.lessThan(upper: id, includeUpper: include),
+      );
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterWhereClause> idBetween(
+    Id lowerId,
+    Id upperId, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IdWhereClause.between(
+        lower: lowerId,
+        includeLower: includeLower,
+        upper: upperId,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterWhereClause> nameEqualTo(
+      String name) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.equalTo(
+        indexName: r'name',
+        value: [name],
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterWhereClause> nameNotEqualTo(
+      String name) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'name',
+              lower: [],
+              upper: [name],
+              includeUpper: false,
+            ))
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'name',
+              lower: [name],
+              includeLower: false,
+              upper: [],
+            ));
+      } else {
+        return query
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'name',
+              lower: [name],
+              includeLower: false,
+              upper: [],
+            ))
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'name',
+              lower: [],
+              upper: [name],
+              includeUpper: false,
+            ));
+      }
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterWhereClause> nameGreaterThan(
+    String name, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'name',
+        lower: [name],
+        includeLower: include,
+        upper: [],
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterWhereClause> nameLessThan(
+    String name, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'name',
+        lower: [],
+        upper: [name],
+        includeUpper: include,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterWhereClause> nameBetween(
+    String lowerName,
+    String upperName, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'name',
+        lower: [lowerName],
+        includeLower: includeLower,
+        upper: [upperName],
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterWhereClause> nameStartsWith(
+      String NamePrefix) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'name',
+        lower: [NamePrefix],
+        upper: ['$NamePrefix\u{FFFFF}'],
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterWhereClause> nameIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.equalTo(
+        indexName: r'name',
+        value: [''],
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterWhereClause> nameIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(IndexWhereClause.lessThan(
+              indexName: r'name',
+              upper: [''],
+            ))
+            .addWhereClause(IndexWhereClause.greaterThan(
+              indexName: r'name',
+              lower: [''],
+            ));
+      } else {
+        return query
+            .addWhereClause(IndexWhereClause.greaterThan(
+              indexName: r'name',
+              lower: [''],
+            ))
+            .addWhereClause(IndexWhereClause.lessThan(
+              indexName: r'name',
+              upper: [''],
+            ));
+      }
+    });
+  }
+}
+
+extension DepartmentQueryFilter
+    on QueryBuilder<Department, Department, QFilterCondition> {
+  QueryBuilder<Department, Department, QAfterFilterCondition> createdAtEqualTo(
+      DateTime value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'createdAt',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterFilterCondition>
+      createdAtGreaterThan(
+    DateTime value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'createdAt',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterFilterCondition> createdAtLessThan(
+    DateTime value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'createdAt',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterFilterCondition> createdAtBetween(
+    DateTime lower,
+    DateTime upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'createdAt',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterFilterCondition> idEqualTo(
+      Id value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'id',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterFilterCondition> idGreaterThan(
+    Id value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'id',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterFilterCondition> idLessThan(
+    Id value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'id',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterFilterCondition> idBetween(
+    Id lower,
+    Id upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'id',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterFilterCondition> nameEqualTo(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'name',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterFilterCondition> nameGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'name',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterFilterCondition> nameLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'name',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterFilterCondition> nameBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'name',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterFilterCondition> nameStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'name',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterFilterCondition> nameEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'name',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterFilterCondition> nameContains(
+      String value,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'name',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterFilterCondition> nameMatches(
+      String pattern,
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'name',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterFilterCondition> nameIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'name',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterFilterCondition> nameIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'name',
+        value: '',
+      ));
+    });
+  }
+}
+
+extension DepartmentQueryObject
+    on QueryBuilder<Department, Department, QFilterCondition> {}
+
+extension DepartmentQueryLinks
+    on QueryBuilder<Department, Department, QFilterCondition> {}
+
+extension DepartmentQuerySortBy
+    on QueryBuilder<Department, Department, QSortBy> {
+  QueryBuilder<Department, Department, QAfterSortBy> sortByCreatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'createdAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterSortBy> sortByCreatedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'createdAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterSortBy> sortByName() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'name', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterSortBy> sortByNameDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'name', Sort.desc);
+    });
+  }
+}
+
+extension DepartmentQuerySortThenBy
+    on QueryBuilder<Department, Department, QSortThenBy> {
+  QueryBuilder<Department, Department, QAfterSortBy> thenByCreatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'createdAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterSortBy> thenByCreatedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'createdAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterSortBy> thenById() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'id', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterSortBy> thenByIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'id', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterSortBy> thenByName() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'name', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Department, Department, QAfterSortBy> thenByNameDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'name', Sort.desc);
+    });
+  }
+}
+
+extension DepartmentQueryWhereDistinct
+    on QueryBuilder<Department, Department, QDistinct> {
+  QueryBuilder<Department, Department, QDistinct> distinctByCreatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'createdAt');
+    });
+  }
+
+  QueryBuilder<Department, Department, QDistinct> distinctByName(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'name', caseSensitive: caseSensitive);
+    });
+  }
+}
+
+extension DepartmentQueryProperty
+    on QueryBuilder<Department, Department, QQueryProperty> {
+  QueryBuilder<Department, int, QQueryOperations> idProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'id');
+    });
+  }
+
+  QueryBuilder<Department, DateTime, QQueryOperations> createdAtProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'createdAt');
+    });
+  }
+
+  QueryBuilder<Department, String, QQueryOperations> nameProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'name');
+    });
+  }
+}
+
+// coverage:ignore-file
+// ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types, experimental_member_use
+
 extension GetRoomCollection on Isar {
   IsarCollection<Room> get rooms => this.collection();
 }
@@ -22,18 +757,23 @@ const RoomSchema = CollectionSchema(
       name: r'createdAt',
       type: IsarType.dateTime,
     ),
-    r'floor': PropertySchema(
+    r'departmentId': PropertySchema(
       id: 1,
+      name: r'departmentId',
+      type: IsarType.long,
+    ),
+    r'floor': PropertySchema(
+      id: 2,
       name: r'floor',
       type: IsarType.string,
     ),
     r'name': PropertySchema(
-      id: 2,
+      id: 3,
       name: r'name',
       type: IsarType.string,
     ),
     r'notes': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'notes',
       type: IsarType.string,
     )
@@ -54,6 +794,19 @@ const RoomSchema = CollectionSchema(
           name: r'name',
           type: IndexType.hash,
           caseSensitive: true,
+        )
+      ],
+    ),
+    r'departmentId': IndexSchema(
+      id: -6304464459915199197,
+      name: r'departmentId',
+      unique: false,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'departmentId',
+          type: IndexType.value,
+          caseSensitive: false,
         )
       ],
     )
@@ -85,9 +838,10 @@ void _roomSerialize(
   Map<Type, List<int>> allOffsets,
 ) {
   writer.writeDateTime(offsets[0], object.createdAt);
-  writer.writeString(offsets[1], object.floor);
-  writer.writeString(offsets[2], object.name);
-  writer.writeString(offsets[3], object.notes);
+  writer.writeLong(offsets[1], object.departmentId);
+  writer.writeString(offsets[2], object.floor);
+  writer.writeString(offsets[3], object.name);
+  writer.writeString(offsets[4], object.notes);
 }
 
 Room _roomDeserialize(
@@ -98,10 +852,11 @@ Room _roomDeserialize(
 ) {
   final object = Room();
   object.createdAt = reader.readDateTime(offsets[0]);
-  object.floor = reader.readString(offsets[1]);
+  object.departmentId = reader.readLongOrNull(offsets[1]);
+  object.floor = reader.readString(offsets[2]);
   object.id = id;
-  object.name = reader.readString(offsets[2]);
-  object.notes = reader.readString(offsets[3]);
+  object.name = reader.readString(offsets[3]);
+  object.notes = reader.readString(offsets[4]);
   return object;
 }
 
@@ -115,10 +870,12 @@ P _roomDeserializeProp<P>(
     case 0:
       return (reader.readDateTime(offset)) as P;
     case 1:
-      return (reader.readString(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 2:
       return (reader.readString(offset)) as P;
     case 3:
+      return (reader.readString(offset)) as P;
+    case 4:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -141,6 +898,14 @@ extension RoomQueryWhereSort on QueryBuilder<Room, Room, QWhere> {
   QueryBuilder<Room, Room, QAfterWhere> anyId() {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(const IdWhereClause.any());
+    });
+  }
+
+  QueryBuilder<Room, Room, QAfterWhere> anyDepartmentId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        const IndexWhereClause.any(indexName: r'departmentId'),
+      );
     });
   }
 }
@@ -253,6 +1018,116 @@ extension RoomQueryWhere on QueryBuilder<Room, Room, QWhereClause> {
       }
     });
   }
+
+  QueryBuilder<Room, Room, QAfterWhereClause> departmentIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.equalTo(
+        indexName: r'departmentId',
+        value: [null],
+      ));
+    });
+  }
+
+  QueryBuilder<Room, Room, QAfterWhereClause> departmentIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'departmentId',
+        lower: [null],
+        includeLower: false,
+        upper: [],
+      ));
+    });
+  }
+
+  QueryBuilder<Room, Room, QAfterWhereClause> departmentIdEqualTo(
+      int? departmentId) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.equalTo(
+        indexName: r'departmentId',
+        value: [departmentId],
+      ));
+    });
+  }
+
+  QueryBuilder<Room, Room, QAfterWhereClause> departmentIdNotEqualTo(
+      int? departmentId) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'departmentId',
+              lower: [],
+              upper: [departmentId],
+              includeUpper: false,
+            ))
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'departmentId',
+              lower: [departmentId],
+              includeLower: false,
+              upper: [],
+            ));
+      } else {
+        return query
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'departmentId',
+              lower: [departmentId],
+              includeLower: false,
+              upper: [],
+            ))
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'departmentId',
+              lower: [],
+              upper: [departmentId],
+              includeUpper: false,
+            ));
+      }
+    });
+  }
+
+  QueryBuilder<Room, Room, QAfterWhereClause> departmentIdGreaterThan(
+    int? departmentId, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'departmentId',
+        lower: [departmentId],
+        includeLower: include,
+        upper: [],
+      ));
+    });
+  }
+
+  QueryBuilder<Room, Room, QAfterWhereClause> departmentIdLessThan(
+    int? departmentId, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'departmentId',
+        lower: [],
+        upper: [departmentId],
+        includeUpper: include,
+      ));
+    });
+  }
+
+  QueryBuilder<Room, Room, QAfterWhereClause> departmentIdBetween(
+    int? lowerDepartmentId,
+    int? upperDepartmentId, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'departmentId',
+        lower: [lowerDepartmentId],
+        includeLower: includeLower,
+        upper: [upperDepartmentId],
+        includeUpper: includeUpper,
+      ));
+    });
+  }
 }
 
 extension RoomQueryFilter on QueryBuilder<Room, Room, QFilterCondition> {
@@ -301,6 +1176,75 @@ extension RoomQueryFilter on QueryBuilder<Room, Room, QFilterCondition> {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.between(
         property: r'createdAt',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<Room, Room, QAfterFilterCondition> departmentIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'departmentId',
+      ));
+    });
+  }
+
+  QueryBuilder<Room, Room, QAfterFilterCondition> departmentIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'departmentId',
+      ));
+    });
+  }
+
+  QueryBuilder<Room, Room, QAfterFilterCondition> departmentIdEqualTo(
+      int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'departmentId',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Room, Room, QAfterFilterCondition> departmentIdGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'departmentId',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Room, Room, QAfterFilterCondition> departmentIdLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'departmentId',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Room, Room, QAfterFilterCondition> departmentIdBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'departmentId',
         lower: lower,
         includeLower: includeLower,
         upper: upper,
@@ -763,6 +1707,18 @@ extension RoomQuerySortBy on QueryBuilder<Room, Room, QSortBy> {
     });
   }
 
+  QueryBuilder<Room, Room, QAfterSortBy> sortByDepartmentId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'departmentId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Room, Room, QAfterSortBy> sortByDepartmentIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'departmentId', Sort.desc);
+    });
+  }
+
   QueryBuilder<Room, Room, QAfterSortBy> sortByFloor() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'floor', Sort.asc);
@@ -810,6 +1766,18 @@ extension RoomQuerySortThenBy on QueryBuilder<Room, Room, QSortThenBy> {
   QueryBuilder<Room, Room, QAfterSortBy> thenByCreatedAtDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'createdAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Room, Room, QAfterSortBy> thenByDepartmentId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'departmentId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Room, Room, QAfterSortBy> thenByDepartmentIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'departmentId', Sort.desc);
     });
   }
 
@@ -869,6 +1837,12 @@ extension RoomQueryWhereDistinct on QueryBuilder<Room, Room, QDistinct> {
     });
   }
 
+  QueryBuilder<Room, Room, QDistinct> distinctByDepartmentId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'departmentId');
+    });
+  }
+
   QueryBuilder<Room, Room, QDistinct> distinctByFloor(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
@@ -901,6 +1875,12 @@ extension RoomQueryProperty on QueryBuilder<Room, Room, QQueryProperty> {
   QueryBuilder<Room, DateTime, QQueryOperations> createdAtProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'createdAt');
+    });
+  }
+
+  QueryBuilder<Room, int?, QQueryOperations> departmentIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'departmentId');
     });
   }
 
@@ -2404,48 +3384,53 @@ const DeviceSchema = CollectionSchema(
       name: r'createdAt',
       type: IsarType.dateTime,
     ),
-    r'imagePath': PropertySchema(
+    r'departmentId': PropertySchema(
       id: 3,
+      name: r'departmentId',
+      type: IsarType.long,
+    ),
+    r'imagePath': PropertySchema(
+      id: 4,
       name: r'imagePath',
       type: IsarType.string,
     ),
     r'model': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'model',
       type: IsarType.string,
     ),
     r'notes': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'notes',
       type: IsarType.string,
     ),
     r'roomId': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'roomId',
       type: IsarType.long,
     ),
     r'serialNumber': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'serialNumber',
       type: IsarType.string,
     ),
     r'specs': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'specs',
       type: IsarType.string,
     ),
     r'status': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'status',
       type: IsarType.string,
     ),
     r'typeId': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'typeId',
       type: IsarType.long,
     ),
     r'updatedAt': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'updatedAt',
       type: IsarType.dateTime,
     )
@@ -2477,6 +3462,19 @@ const DeviceSchema = CollectionSchema(
       properties: [
         IndexPropertySchema(
           name: r'roomId',
+          type: IndexType.value,
+          caseSensitive: false,
+        )
+      ],
+    ),
+    r'departmentId': IndexSchema(
+      id: -6304464459915199197,
+      name: r'departmentId',
+      unique: false,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'departmentId',
           type: IndexType.value,
           caseSensitive: false,
         )
@@ -2522,15 +3520,16 @@ void _deviceSerialize(
   writer.writeString(offsets[0], object.accessories);
   writer.writeString(offsets[1], object.assignedUser);
   writer.writeDateTime(offsets[2], object.createdAt);
-  writer.writeString(offsets[3], object.imagePath);
-  writer.writeString(offsets[4], object.model);
-  writer.writeString(offsets[5], object.notes);
-  writer.writeLong(offsets[6], object.roomId);
-  writer.writeString(offsets[7], object.serialNumber);
-  writer.writeString(offsets[8], object.specs);
-  writer.writeString(offsets[9], object.status);
-  writer.writeLong(offsets[10], object.typeId);
-  writer.writeDateTime(offsets[11], object.updatedAt);
+  writer.writeLong(offsets[3], object.departmentId);
+  writer.writeString(offsets[4], object.imagePath);
+  writer.writeString(offsets[5], object.model);
+  writer.writeString(offsets[6], object.notes);
+  writer.writeLong(offsets[7], object.roomId);
+  writer.writeString(offsets[8], object.serialNumber);
+  writer.writeString(offsets[9], object.specs);
+  writer.writeString(offsets[10], object.status);
+  writer.writeLong(offsets[11], object.typeId);
+  writer.writeDateTime(offsets[12], object.updatedAt);
 }
 
 Device _deviceDeserialize(
@@ -2543,16 +3542,17 @@ Device _deviceDeserialize(
   object.accessories = reader.readString(offsets[0]);
   object.assignedUser = reader.readString(offsets[1]);
   object.createdAt = reader.readDateTime(offsets[2]);
+  object.departmentId = reader.readLongOrNull(offsets[3]);
   object.id = id;
-  object.imagePath = reader.readStringOrNull(offsets[3]);
-  object.model = reader.readString(offsets[4]);
-  object.notes = reader.readString(offsets[5]);
-  object.roomId = reader.readLong(offsets[6]);
-  object.serialNumber = reader.readString(offsets[7]);
-  object.specs = reader.readString(offsets[8]);
-  object.status = reader.readString(offsets[9]);
-  object.typeId = reader.readLong(offsets[10]);
-  object.updatedAt = reader.readDateTime(offsets[11]);
+  object.imagePath = reader.readStringOrNull(offsets[4]);
+  object.model = reader.readString(offsets[5]);
+  object.notes = reader.readString(offsets[6]);
+  object.roomId = reader.readLong(offsets[7]);
+  object.serialNumber = reader.readString(offsets[8]);
+  object.specs = reader.readString(offsets[9]);
+  object.status = reader.readString(offsets[10]);
+  object.typeId = reader.readLong(offsets[11]);
+  object.updatedAt = reader.readDateTime(offsets[12]);
   return object;
 }
 
@@ -2570,22 +3570,24 @@ P _deviceDeserializeProp<P>(
     case 2:
       return (reader.readDateTime(offset)) as P;
     case 3:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 4:
-      return (reader.readString(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 5:
       return (reader.readString(offset)) as P;
     case 6:
-      return (reader.readLong(offset)) as P;
-    case 7:
       return (reader.readString(offset)) as P;
+    case 7:
+      return (reader.readLong(offset)) as P;
     case 8:
       return (reader.readString(offset)) as P;
     case 9:
       return (reader.readString(offset)) as P;
     case 10:
-      return (reader.readLong(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 11:
+      return (reader.readLong(offset)) as P;
+    case 12:
       return (reader.readDateTime(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -2623,6 +3625,14 @@ extension DeviceQueryWhereSort on QueryBuilder<Device, Device, QWhere> {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         const IndexWhereClause.any(indexName: r'roomId'),
+      );
+    });
+  }
+
+  QueryBuilder<Device, Device, QAfterWhere> anyDepartmentId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        const IndexWhereClause.any(indexName: r'departmentId'),
       );
     });
   }
@@ -2865,6 +3875,116 @@ extension DeviceQueryWhere on QueryBuilder<Device, Device, QWhereClause> {
         lower: [lowerRoomId],
         includeLower: includeLower,
         upper: [upperRoomId],
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<Device, Device, QAfterWhereClause> departmentIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.equalTo(
+        indexName: r'departmentId',
+        value: [null],
+      ));
+    });
+  }
+
+  QueryBuilder<Device, Device, QAfterWhereClause> departmentIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'departmentId',
+        lower: [null],
+        includeLower: false,
+        upper: [],
+      ));
+    });
+  }
+
+  QueryBuilder<Device, Device, QAfterWhereClause> departmentIdEqualTo(
+      int? departmentId) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.equalTo(
+        indexName: r'departmentId',
+        value: [departmentId],
+      ));
+    });
+  }
+
+  QueryBuilder<Device, Device, QAfterWhereClause> departmentIdNotEqualTo(
+      int? departmentId) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'departmentId',
+              lower: [],
+              upper: [departmentId],
+              includeUpper: false,
+            ))
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'departmentId',
+              lower: [departmentId],
+              includeLower: false,
+              upper: [],
+            ));
+      } else {
+        return query
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'departmentId',
+              lower: [departmentId],
+              includeLower: false,
+              upper: [],
+            ))
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'departmentId',
+              lower: [],
+              upper: [departmentId],
+              includeUpper: false,
+            ));
+      }
+    });
+  }
+
+  QueryBuilder<Device, Device, QAfterWhereClause> departmentIdGreaterThan(
+    int? departmentId, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'departmentId',
+        lower: [departmentId],
+        includeLower: include,
+        upper: [],
+      ));
+    });
+  }
+
+  QueryBuilder<Device, Device, QAfterWhereClause> departmentIdLessThan(
+    int? departmentId, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'departmentId',
+        lower: [],
+        upper: [departmentId],
+        includeUpper: include,
+      ));
+    });
+  }
+
+  QueryBuilder<Device, Device, QAfterWhereClause> departmentIdBetween(
+    int? lowerDepartmentId,
+    int? upperDepartmentId, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'departmentId',
+        lower: [lowerDepartmentId],
+        includeLower: includeLower,
+        upper: [upperDepartmentId],
         includeUpper: includeUpper,
       ));
     });
@@ -3177,6 +4297,75 @@ extension DeviceQueryFilter on QueryBuilder<Device, Device, QFilterCondition> {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.between(
         property: r'createdAt',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<Device, Device, QAfterFilterCondition> departmentIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'departmentId',
+      ));
+    });
+  }
+
+  QueryBuilder<Device, Device, QAfterFilterCondition> departmentIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'departmentId',
+      ));
+    });
+  }
+
+  QueryBuilder<Device, Device, QAfterFilterCondition> departmentIdEqualTo(
+      int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'departmentId',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Device, Device, QAfterFilterCondition> departmentIdGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'departmentId',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Device, Device, QAfterFilterCondition> departmentIdLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'departmentId',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<Device, Device, QAfterFilterCondition> departmentIdBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'departmentId',
         lower: lower,
         includeLower: includeLower,
         upper: upper,
@@ -4232,6 +5421,18 @@ extension DeviceQuerySortBy on QueryBuilder<Device, Device, QSortBy> {
     });
   }
 
+  QueryBuilder<Device, Device, QAfterSortBy> sortByDepartmentId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'departmentId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Device, Device, QAfterSortBy> sortByDepartmentIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'departmentId', Sort.desc);
+    });
+  }
+
   QueryBuilder<Device, Device, QAfterSortBy> sortByImagePath() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'imagePath', Sort.asc);
@@ -4378,6 +5579,18 @@ extension DeviceQuerySortThenBy on QueryBuilder<Device, Device, QSortThenBy> {
     });
   }
 
+  QueryBuilder<Device, Device, QAfterSortBy> thenByDepartmentId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'departmentId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Device, Device, QAfterSortBy> thenByDepartmentIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'departmentId', Sort.desc);
+    });
+  }
+
   QueryBuilder<Device, Device, QAfterSortBy> thenById() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'id', Sort.asc);
@@ -4520,6 +5733,12 @@ extension DeviceQueryWhereDistinct on QueryBuilder<Device, Device, QDistinct> {
     });
   }
 
+  QueryBuilder<Device, Device, QDistinct> distinctByDepartmentId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'departmentId');
+    });
+  }
+
   QueryBuilder<Device, Device, QDistinct> distinctByImagePath(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
@@ -4606,6 +5825,12 @@ extension DeviceQueryProperty on QueryBuilder<Device, Device, QQueryProperty> {
     });
   }
 
+  QueryBuilder<Device, int?, QQueryOperations> departmentIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'departmentId');
+    });
+  }
+
   QueryBuilder<Device, String?, QQueryOperations> imagePathProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'imagePath');
@@ -4687,53 +5912,58 @@ const InventoryRecordSchema = CollectionSchema(
       name: r'createdAt',
       type: IsarType.dateTime,
     ),
-    r'deviceId': PropertySchema(
+    r'departmentId': PropertySchema(
       id: 3,
+      name: r'departmentId',
+      type: IsarType.long,
+    ),
+    r'deviceId': PropertySchema(
+      id: 4,
       name: r'deviceId',
       type: IsarType.long,
     ),
     r'imagePath': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'imagePath',
       type: IsarType.string,
     ),
     r'inventoryDate': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'inventoryDate',
       type: IsarType.dateTime,
     ),
     r'model': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'model',
       type: IsarType.string,
     ),
     r'notes': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'notes',
       type: IsarType.string,
     ),
     r'roomId': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'roomId',
       type: IsarType.long,
     ),
     r'serialNumber': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'serialNumber',
       type: IsarType.string,
     ),
     r'specs': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'specs',
       type: IsarType.string,
     ),
     r'status': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'status',
       type: IsarType.string,
     ),
     r'typeId': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'typeId',
       type: IsarType.long,
     )
@@ -4797,16 +6027,17 @@ void _inventoryRecordSerialize(
   writer.writeString(offsets[0], object.accessories);
   writer.writeString(offsets[1], object.assignedUser);
   writer.writeDateTime(offsets[2], object.createdAt);
-  writer.writeLong(offsets[3], object.deviceId);
-  writer.writeString(offsets[4], object.imagePath);
-  writer.writeDateTime(offsets[5], object.inventoryDate);
-  writer.writeString(offsets[6], object.model);
-  writer.writeString(offsets[7], object.notes);
-  writer.writeLong(offsets[8], object.roomId);
-  writer.writeString(offsets[9], object.serialNumber);
-  writer.writeString(offsets[10], object.specs);
-  writer.writeString(offsets[11], object.status);
-  writer.writeLong(offsets[12], object.typeId);
+  writer.writeLong(offsets[3], object.departmentId);
+  writer.writeLong(offsets[4], object.deviceId);
+  writer.writeString(offsets[5], object.imagePath);
+  writer.writeDateTime(offsets[6], object.inventoryDate);
+  writer.writeString(offsets[7], object.model);
+  writer.writeString(offsets[8], object.notes);
+  writer.writeLong(offsets[9], object.roomId);
+  writer.writeString(offsets[10], object.serialNumber);
+  writer.writeString(offsets[11], object.specs);
+  writer.writeString(offsets[12], object.status);
+  writer.writeLong(offsets[13], object.typeId);
 }
 
 InventoryRecord _inventoryRecordDeserialize(
@@ -4819,17 +6050,18 @@ InventoryRecord _inventoryRecordDeserialize(
   object.accessories = reader.readString(offsets[0]);
   object.assignedUser = reader.readString(offsets[1]);
   object.createdAt = reader.readDateTime(offsets[2]);
-  object.deviceId = reader.readLong(offsets[3]);
+  object.departmentId = reader.readLongOrNull(offsets[3]);
+  object.deviceId = reader.readLong(offsets[4]);
   object.id = id;
-  object.imagePath = reader.readStringOrNull(offsets[4]);
-  object.inventoryDate = reader.readDateTime(offsets[5]);
-  object.model = reader.readString(offsets[6]);
-  object.notes = reader.readString(offsets[7]);
-  object.roomId = reader.readLong(offsets[8]);
-  object.serialNumber = reader.readString(offsets[9]);
-  object.specs = reader.readString(offsets[10]);
-  object.status = reader.readString(offsets[11]);
-  object.typeId = reader.readLong(offsets[12]);
+  object.imagePath = reader.readStringOrNull(offsets[5]);
+  object.inventoryDate = reader.readDateTime(offsets[6]);
+  object.model = reader.readString(offsets[7]);
+  object.notes = reader.readString(offsets[8]);
+  object.roomId = reader.readLong(offsets[9]);
+  object.serialNumber = reader.readString(offsets[10]);
+  object.specs = reader.readString(offsets[11]);
+  object.status = reader.readString(offsets[12]);
+  object.typeId = reader.readLong(offsets[13]);
   return object;
 }
 
@@ -4847,24 +6079,26 @@ P _inventoryRecordDeserializeProp<P>(
     case 2:
       return (reader.readDateTime(offset)) as P;
     case 3:
-      return (reader.readLong(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 4:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 5:
-      return (reader.readDateTime(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 6:
-      return (reader.readString(offset)) as P;
+      return (reader.readDateTime(offset)) as P;
     case 7:
       return (reader.readString(offset)) as P;
     case 8:
-      return (reader.readLong(offset)) as P;
-    case 9:
       return (reader.readString(offset)) as P;
+    case 9:
+      return (reader.readLong(offset)) as P;
     case 10:
       return (reader.readString(offset)) as P;
     case 11:
       return (reader.readString(offset)) as P;
     case 12:
+      return (reader.readString(offset)) as P;
+    case 13:
       return (reader.readLong(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -5387,6 +6621,80 @@ extension InventoryRecordQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.between(
         property: r'createdAt',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<InventoryRecord, InventoryRecord, QAfterFilterCondition>
+      departmentIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'departmentId',
+      ));
+    });
+  }
+
+  QueryBuilder<InventoryRecord, InventoryRecord, QAfterFilterCondition>
+      departmentIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'departmentId',
+      ));
+    });
+  }
+
+  QueryBuilder<InventoryRecord, InventoryRecord, QAfterFilterCondition>
+      departmentIdEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'departmentId',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<InventoryRecord, InventoryRecord, QAfterFilterCondition>
+      departmentIdGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'departmentId',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<InventoryRecord, InventoryRecord, QAfterFilterCondition>
+      departmentIdLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'departmentId',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<InventoryRecord, InventoryRecord, QAfterFilterCondition>
+      departmentIdBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'departmentId',
         lower: lower,
         includeLower: includeLower,
         upper: upper,
@@ -6561,6 +7869,20 @@ extension InventoryRecordQuerySortBy
   }
 
   QueryBuilder<InventoryRecord, InventoryRecord, QAfterSortBy>
+      sortByDepartmentId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'departmentId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<InventoryRecord, InventoryRecord, QAfterSortBy>
+      sortByDepartmentIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'departmentId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<InventoryRecord, InventoryRecord, QAfterSortBy>
       sortByDeviceId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'deviceId', Sort.asc);
@@ -6740,6 +8062,20 @@ extension InventoryRecordQuerySortThenBy
   }
 
   QueryBuilder<InventoryRecord, InventoryRecord, QAfterSortBy>
+      thenByDepartmentId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'departmentId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<InventoryRecord, InventoryRecord, QAfterSortBy>
+      thenByDepartmentIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'departmentId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<InventoryRecord, InventoryRecord, QAfterSortBy>
       thenByDeviceId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'deviceId', Sort.asc);
@@ -6910,6 +8246,13 @@ extension InventoryRecordQueryWhereDistinct
   }
 
   QueryBuilder<InventoryRecord, InventoryRecord, QDistinct>
+      distinctByDepartmentId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'departmentId');
+    });
+  }
+
+  QueryBuilder<InventoryRecord, InventoryRecord, QDistinct>
       distinctByDeviceId() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'deviceId');
@@ -7004,6 +8347,12 @@ extension InventoryRecordQueryProperty
       createdAtProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'createdAt');
+    });
+  }
+
+  QueryBuilder<InventoryRecord, int?, QQueryOperations> departmentIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'departmentId');
     });
   }
 

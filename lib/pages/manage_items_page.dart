@@ -110,72 +110,74 @@ class _ManageItemsPageState extends State<ManageItemsPage> {
               title: Text(
                 item == null ? tr(context, 'add') : tr(context, 'edit'),
               ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: nameController,
-                    autofocus: true,
-                    decoration: InputDecoration(
-                      labelText: tr(context, 'name'),
-                    ),
-                  ),
-                  if (isRoom) ...[
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      initialValue:
-                          selectedFloor.isEmpty ? null : selectedFloor,
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: nameController,
+                      autofocus: true,
                       decoration: InputDecoration(
-                        labelText: tr(context, 'floor'),
+                        labelText: tr(context, 'name'),
                       ),
-                      hint: Text(tr(context, 'chooseFloor')),
-                      items: floors
-                          .map(
-                            (floor) => DropdownMenuItem<String>(
-                              value: '${floor['name']}',
-                              child: Text('${floor['name']}'),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        setDialogState(() => selectedFloor = value ?? '');
-                      },
                     ),
-                    if (floors.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          tr(context, 'noFloors'),
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
+                    if (isRoom) ...[
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<String>(
+                        initialValue:
+                            selectedFloor.isEmpty ? null : selectedFloor,
+                        decoration: InputDecoration(
+                          labelText: tr(context, 'floor'),
+                        ),
+                        hint: Text(tr(context, 'chooseFloor')),
+                        items: floors
+                            .map(
+                              (floor) => DropdownMenuItem<String>(
+                                value: '${floor['name']}',
+                                child: Text('${floor['name']}'),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          setDialogState(() => selectedFloor = value ?? '');
+                        },
+                      ),
+                      if (floors.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            tr(context, 'noFloors'),
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                          ),
+                        ),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed: () async {
+                            final newFloor = await _promptNewFloor();
+                            if (newFloor == null || !mounted) return;
+
+                            final updated =
+                                await DatabaseHelper.instance.getFloors();
+                            if (!mounted) return;
+
+                            setDialogState(() {
+                              floors = updated;
+                              selectedFloor = newFloor;
+                            });
+                          },
+                          icon: const Icon(Icons.add_location_alt_outlined),
+                          label: Text(tr(context, 'addFloor')),
                         ),
                       ),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton.icon(
-                        onPressed: () async {
-                          final newFloor = await _promptNewFloor();
-                          if (newFloor == null || !mounted) return;
-
-                          final updated =
-                              await DatabaseHelper.instance.getFloors();
-                          if (!mounted) return;
-
-                          setDialogState(() {
-                            floors = updated;
-                            selectedFloor = newFloor;
-                          });
-                        },
-                        icon: const Icon(Icons.add_location_alt_outlined),
-                        label: Text(tr(context, 'addFloor')),
-                      ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
               actions: [
                 TextButton(
